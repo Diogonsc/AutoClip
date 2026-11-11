@@ -31,9 +31,28 @@
 | Isolamento Shop/Creator/Content Posting | PASS — Node 5 testes; permite somente a rota DEMO sem API/Function/storage. |
 | pgTAP/RLS | PASS — 20 arquivos/327 testes. |
 | Deno check | PASS — módulos produtivos Seller/start/callback/refresh/router. |
+| Playwright E2E local descartável | PASS — desktop e mobile: autenticação, nove cenários DEMO, CTA bloqueado, teclado, troca de workspace e ausência de chamadas Seller durante a interação. |
+| Regressão navegada Content Posting | PASS — autenticação, callback existente e endpoints Shop fail-closed. Nenhuma publicação TikTok real foi executada. |
 
 Esses resultados são locais e não substituem a homologação OAuth real ou o
 smoke remoto obrigatório antes de qualquer deploy.
+
+### Evidência visual local
+
+O Playwright gerou capturas sintéticas em
+`apps/web/test-results/smoke-Seller-DEMO-percorre-67141-orkspace-e-não-inicia-OAuth-{desktop,mobile}-chromium/seller-demo.png`.
+O diretório é ignorado pelo Git e não contém conta, token, state, code ou dados
+de loja reais. A revisão visual confirmou aviso DEMO, CTA real desabilitado,
+escopos e o layout desktop; os dois viewports concluíram o mesmo roteiro.
+
+### Correções da Fase 1B.11
+
+O produto não apresentou chamada externa ou quebra de isolamento. Foram
+corrigidas três fragilidades do novo teste E2E: seletor de escopo ambíguo,
+seletor de workspace duplicado por sidebar desktop oculto no mobile e menu
+mobile aberto bloqueando o painel após a troca de workspace. O teste agora
+seleciona elementos exatos, limita o combobox ao container correto e fecha o
+Sheet antes de continuar.
 
 ## Bloqueadores externos obrigatórios
 

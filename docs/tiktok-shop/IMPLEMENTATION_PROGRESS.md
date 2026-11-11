@@ -197,3 +197,23 @@
   `SELLER_LOCAL_HOMOLOGATION_CHECKLIST.md`. A resposta ao ticket TikTok para a
   tela Renovar continua bloqueador externo e não foi contornada.
 
+## Fase 1B.11 — validação funcional e operacional local
+
+**Status:** GO PARA REVISÃO LOCAL / NO-GO PARA SANDBOX E PRODUÇÃO
+
+- Executado Playwright real em stack Supabase descartável, com autenticação e
+  dois workspaces sintéticos: os nove cenários DEMO, CTA Seller desabilitado,
+  interação por teclado, responsividade desktop/mobile e troca de workspace
+  passaram. A instrumentação não observou chamada a hosts/Functions Seller
+  durante interações DEMO.
+- O fluxo mobile expôs três fragilidades no **teste** (não no runtime): texto
+  de escopo duplicado, combobox duplicado por sidebar oculto e Sheet aberto
+  sobre o painel. O caso E2E foi corrigido para selecionar elementos exatos e
+  containers visíveis, e passou nos dois viewports.
+- Regressão E2E local de autenticação e callback Content Posting passou; os
+  endpoints Shop retornaram `404 feature_unavailable`. Bun Seller/shared
+  OAuth (37), isolamento Node (5), pgTAP (327) e Deno check também passaram.
+- Capturas sintéticas locais foram geradas em `apps/web/test-results/`,
+  diretório ignorado. Nada nesta fase prova OAuth, refresh, lojas ou publicação
+  reais do TikTok; o bloqueio Renovar no Partner Center permanece externo.
+

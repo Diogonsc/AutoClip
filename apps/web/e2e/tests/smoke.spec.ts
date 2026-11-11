@@ -188,6 +188,65 @@ test('Shop: rota direta e endpoints recusam acesso sem chamar integrações', as
   }
 });
 
+test('Seller DEMO percorre nove cenários localmente, permanece isolada por workspace e não inicia OAuth', async ({ page }) => {
+  const sellerRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/tiktokshop|functions\/v1\/tiktok-shop|auth\.tiktok/i.test(request.url())) sellerRequests.push(request.url());
+  });
+  await login(page);
+  await page.goto('/tiktok-shop', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'TikTok Shop Seller' })).toBeVisible();
+  await expect(page.getByText('DEMO LOCAL')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Conectar loja TikTok Shop' })).toBeDisabled();
+
+  const expected = new Map([
+    ['Desconectada', 'Nenhuma loja Seller está conectada neste workspace.'],
+    ['Pendente', 'A autorização está aguardando retorno do TikTok Shop.'],
+    ['Conectada', 'A loja sintética está conectada apenas para revisão da interface.'],
+    ['Recusada', 'A autorização foi recusada no cenário de demonstração.'],
+    ['Expirada', 'A autorização de demonstração expirou e exige nova conexão.'],
+    ['Revogada', 'A autorização de demonstração foi revogada pelo Seller.'],
+    ['Erro de refresh', 'A atualização de credenciais falhou no cenário de demonstração.'],
+    ['Replay rejeitado', 'Uma repetição de callback foi rejeitada no cenário de demonstração.'],
+    ['Escopos ausentes', 'A concessão de demonstração não contém todos os escopos mínimos.'],
+  ]);
+  sellerRequests.length = 0;
+  for (const [label, message] of expected) {
+    const button = page.getByRole('button', { name: label, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText(message)).toBeVisible();
+  }
+  await expect(page.getByText('seller.authorization.info', { exact: true })).toBeVisible();
+  await expect(page.getByText('seller.product.basic', { exact: true })).toBeVisible();
+  expect(sellerRequests).toEqual([]);
+
+  const pending = page.getByRole('button', { name: 'Pendente', exact: true });
+  await pending.focus();
+  await page.keyboard.press('Enter');
+  await expect(pending).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: 'Conectada', exact: true }).click();
+  const firstShop = await page.locator('strong').filter({ hasText: 'Loja Demo BR' }).textContent();
+  await page.screenshot({ path: test.info().outputPath('seller-demo.png'), fullPage: true });
+  const mobile = test.info().project.name.startsWith('mobile');
+  if (mobile) {
+    await page.getByRole('button', { name: 'Abrir menu' }).click();
+  }
+  const workspaceSelector = mobile
+    ? page.getByRole('dialog').getByLabel('Workspace')
+    : page.locator('#app-sidebar').getByLabel('Workspace');
+  await workspaceSelector.click();
+  await page.getByText(fixture.workspaceBName, { exact: true }).click();
+  if (mobile) await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
+  await expect(page.getByText(`Workspace de revisão: ${fixture.workspaceBName}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Conectada', exact: true }).click();
+  const secondShop = await page.locator('strong').filter({ hasText: 'Loja Demo BR' }).textContent();
+  expect(secondShop).not.toBe(firstShop);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(sellerRequests).toEqual([]);
+});
+
 test('abre dashboard, biblioteca, canais e lotes em desktop/mobile sem erros JS', async ({ page }) => {
   const errors: string[] = [];
   const failedRequests: string[] = [];
