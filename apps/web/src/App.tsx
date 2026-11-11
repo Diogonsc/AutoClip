@@ -31,6 +31,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const UsersAdminPage = lazy(() => import("./pages/UsersAdminPage"));
 const BillingPage = lazy(() => import("./pages/BillingPage"));
 const BatchesPage = lazy(() => import("./pages/BatchesPage"));
+const TikTokShopPage = lazy(() => import("./pages/TikTokShopPage"));
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -93,6 +94,7 @@ export default function App() {
         >
           <Route path="app" element={<DashboardPage />} />
           <Route path="canais" element={<ChannelsPage />} />
+          <Route path="tiktok-shop" element={<TikTokShopPage />} />
           <Route path="biblioteca" element={<MediaPage />} />
           <Route path="publicacoes" element={<PublicationsPage />} />
           <Route path="lotes" element={<BatchesPage />} />

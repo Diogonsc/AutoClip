@@ -178,3 +178,22 @@
   doubles tipados dos testes. Não houve mudança em migrations, Edge Function
   publicada, flag, segredo, callback remoto ou Content Posting.
 
+## Fase 1B.10 — interface e demonstração local Seller
+
+**Status:** GO PARA REVISÃO LOCAL / NO-GO PARA SANDBOX E PRODUÇÃO
+
+- A rota autenticada `/tiktok-shop` substitui o placeholder por uma prévia
+  Seller responsiva. A conexão real é apresentada como indisponível, com CTA
+  desabilitado, enquanto as flags backend e cliente permanecem `false`.
+- `SellerDemoPanel` cobre desconectada, pendente, conectada, recusada,
+  expirada, revogada, erro de refresh, replay rejeitado e escopos ausentes.
+  Ela usa somente estado React em memória e identificador sintético derivado
+  do workspace atual: não importa Supabase, não persiste token, não usa
+  service ID e não chama TikTok.
+- A visualização exige os dois escopos mínimos no cenário conectado e torna
+  explícito que escopo parcial não é conexão válida. Creator e Content Posting
+  não foram alterados.
+- Criados o guia de revisão `SELLER_DEMO_REVIEW_GUIDE.md` e o checklist local
+  `SELLER_LOCAL_HOMOLOGATION_CHECKLIST.md`. A resposta ao ticket TikTok para a
+  tela Renovar continua bloqueador externo e não foi contornada.
+
