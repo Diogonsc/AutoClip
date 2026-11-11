@@ -217,3 +217,23 @@
   diretório ignorado. Nada nesta fase prova OAuth, refresh, lojas ou publicação
   reais do TikTok; o bloqueio Renovar no Partner Center permanece externo.
 
+## Fase 1B.12 — auditoria de segurança pré-Sandbox
+
+**Status:** GO PARA REVISÃO LOCAL / NO-GO PARA DEPLOY, SANDBOX E PRODUÇÃO
+
+- Auditoria atual confirmou no catálogo PostgreSQL local RLS, grants e
+  `SECURITY DEFINER`/`search_path` das tabelas e RPCs Seller. Credenciais/state
+  não têm leitura direta por cliente; refresh/claim/completion são
+  `service_role` e o start autentica e vincula workspace pelo banco.
+- Foram repetidos pgTAP (327), concorrência de duas sessões, Bun Seller/shared
+  OAuth (37), Node/configuração/preflight (13), Deno check, typecheck, Vitest
+  (57), build e Playwright local desktop/mobile. O verificador de isolamento
+  passou a cobrir explicitamente Seller Start fail-closed antes de JWT/body/RPC.
+- Não foi encontrado bypass crítico local. Permanecem bloqueadores: Partner
+  Center, compatibilidade/backup remoto, observabilidade/alertas implantados e
+  rotação operacional de chaves. Eles são BLOCKED/NOT VERIFIED, não PASS.
+- Criados `SELLER_PRE_SANDBOX_SECURITY_AUDIT.md`,
+  `SELLER_RELEASE_READINESS_MATRIX.md` e
+  `SELLER_CONTROLLED_SANDBOX_RUNBOOK.md`; o runbook prepara somente uma futura
+  janela autorizada e preserva Content Posting em incidente Seller.
+

@@ -42,6 +42,18 @@ test('Shop endpoints check server availability before parsing input or performin
   }
 });
 
+test('Seller Start remains fail-closed before JWT, workspace, or persistence work', async () => {
+  const entrypoint = await read('supabase/functions/tiktok-shop-seller-start/index.ts');
+  const handler = await read('supabase/functions/_shared/tiktok-shop-seller-start-handler.ts');
+  assert.match(entrypoint, /enabled:\s*isTikTokShopEnabled\(\)/);
+  const guard = handler.indexOf('if (!dependencies.enabled) return tikTokShopUnavailableResponse()');
+  assert.notEqual(guard, -1, 'Seller Start has an explicit availability guard');
+  for (const effect of ['request.method', 'bearerToken(', 'validateToken(', 'request.json()', 'persistenceForUser(']) {
+    const position = handler.indexOf(effect, guard + 1);
+    assert.ok(position > guard, `Seller Start guard precedes ${effect}`);
+  }
+});
+
 test('only the explicitly local Seller DEMO UI is reachable; no Shop data path is activated', async () => {
   const app = await read('apps/web/src/App.tsx');
   const layout = await read('apps/web/src/components/Layout.tsx');
