@@ -19,7 +19,7 @@ deploy, alteração de secret ou consulta ao ambiente remoto.
 |---|---|---|---|
 | Crítica | Nenhum achado local confirmado. | RLS/grants e testes negativos abaixo. | Sem correção emergencial. |
 | Alta | Nenhum bypass local confirmado de workspace, state ou ciphertext. | pgTAP, concorrência real e Bun. | Manter smoke remoto obrigatório. |
-| Média | Rotação operacional de chave Seller não está implementada/verificada: a versão é vinculada na AAD, mas o runtime importa uma única chave. | `tiktok-shop-seller-crypto.ts`; não há keyring/re-encrypt job. | **BLOCKED** para produção; definir procedimento de rotação antes de produção. |
+| Média | Rotação operacional de chave Seller estava ausente. | Keyring versionado, CAS/leases, pgTAP e Bun adicionados nesta fase. | **PASS local**; execução remota continua bloqueada. |
 | Média | Métricas/alertas remotos e correlação ponta a ponta não possuem evidência local verificável. | Eventos DB geram `correlation_id`; não há pipeline de métricas/alerta provisionado. | **NOT VERIFIED/BLOCKED** para operação Sandbox controlada. |
 | Média | Compatibilidade, backup e locks no banco remoto não foram verificados. | Migrations aplicadas somente em stacks locais descartáveis. | **BLOCKED** até inventário/backup remoto autorizado. |
 | Baixa | Flag visual do cliente é uma barreira de UX; a autoridade é a flag compilada no backend. | testes de isolamento e handler fail-closed. | Não usar flag cliente como controle de segurança. |
@@ -43,6 +43,9 @@ deploy, alteração de secret ou consulta ao ambiente remoto.
   `granted_scopes`.
 - Credenciais são AES-256-GCM com AAD de workspace/conexão/tipo/versão; o
   refresh usa lease, fencing e `credential_version`.
+- Keyring Seller tem key ID autenticado na AAD, formato v2, leitura legada
+  explícita e recriptografia paginada com CAS. O key ID é distinto da versão de
+  credencial e da versão do formato.
 - `TIKTOK_SHOP_ENABLED=false` mantém endpoints fechados. A DEMO não importa
   Supabase, não chama Function/TikTok e não persiste credenciais.
 
@@ -63,3 +66,17 @@ funcional é foundation → completion atômica → refresh leases → hardening
 start → lock concorrente. Migrations não são idempotentes para reaplicação
 manual, como esperado para ledger versionado; isso torna obrigatórios o
 inventário e a reconciliação remota antes de qualquer janela.
+
+## Complemento 1B.13 — 2026-11-11
+
+Aplicadas somente no stack local as migrations `20261111000001` a `...00004`.
+O pgTAP passou com 21 arquivos/341 testes; Bun de crypto/refresh/callback passou
+18/18. O E2E descartável passou 32/32 (16 desktop e 16 mobile), incluindo DEMO
+Seller isolada, rota Shop fechada, troca de workspace e regressão de Content
+Posting. Não houve rotação de credencial real, secret remoto, deploy ou OAuth.
+
+O comando Bun global foi executado, mas não é PASS integral: 169 testes passaram
+e um arquivo de media validation não carregou `npm:@jsquash/jpeg@1.6.0/decode.js`.
+Esse erro ocorre fora do caminho Seller/keyring; os testes Seller direcionados
+passaram. A dependência deve ser corrigida/reinstalada antes de usar aquele
+comando como gate global de release.

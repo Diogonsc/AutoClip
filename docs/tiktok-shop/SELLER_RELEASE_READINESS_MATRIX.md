@@ -8,7 +8,7 @@
 | Callback Content Posting | testes router + E2E local de callback | PASS local | Alta | Engenharia | smoke remoto após publicação | Sim |
 | `user_type` e scopes concedidos | Bun 37 rejeita tipo/scopes inválidos | PASS local | Alta | Engenharia | token Seller real observado | Sim, TikTok |
 | Cifra/AAD e acesso a token | testes crypto/refresh; sem grants diretos | PASS local | Alta | Segurança | chave backend e inspeção sanitizada | Sim, secrets remoto |
-| Rotação de chaves | versão AAD existe; sem keyring/rotação | BLOCKED | Média | Segurança/Plataforma | runbook e mecanismo aprovados | Sim |
+| Rotação de chaves | keyring v2, migrations `...110001–004`, pgTAP/Bun e runbook | PASS local | Alta | Segurança/Plataforma | keyring remoto, backup e execução controlada | Sim, secrets/banco remoto |
 | Refresh lease/fencing | Bun + pgTAP + duas sessões PostgreSQL | PASS local | Alta | Engenharia | refresh TikTok real e revogação | Sim, TikTok |
 | Migrations 0801–1001 | ordem local e E2E descartável | PASS local | Alta | DBA/Plataforma | backup, inventory e ensaio alvo | Sim |
 | Compatibilidade remota/locks | nenhuma evidência remota permitida | BLOCKED | Média | DBA/Plataforma | leitura remota aprovada | Sim |

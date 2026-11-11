@@ -1,0 +1,29 @@
+-- Forward-only companion for local stacks where 20261111000002 was already
+-- applied before the keyring-aware refresh contract was added.
+create or replace function public.read_seller_refresh_credential(p_connection uuid,p_worker uuid,p_fencing bigint)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare v public.seller_credentials%rowtype; v_workspace uuid; v_open_id text;
+begin
+ if auth.role() is distinct from 'service_role' then raise exception 'forbidden' using errcode='42501'; end if;
+ select c.workspace_id,c.seller_open_id into v_workspace,v_open_id from public.seller_connections c where c.id=p_connection for update;
+ select * into v from public.seller_credentials where connection_id=p_connection and refresh_lease_owner=p_worker and refresh_fencing_token=p_fencing and refresh_lease_expires_at>clock_timestamp() for update;
+ if not found then raise exception 'refresh lease lost' using errcode='42501'; end if;
+ return jsonb_build_object('workspace_id',v_workspace,'seller_open_id',v_open_id,'refresh_ciphertext',v.refresh_token_ciphertext,'encryption_key_version',v.encryption_key_version,'encryption_key_id',v.encryption_key_id,'credential_version',v.credential_version);
+end $$;
+
+create or replace function public.complete_seller_credential_refresh_v2(p_connection uuid,p_worker uuid,p_fencing bigint,p_version bigint,p_key_id text,p_enc_access text,p_enc_refresh text,p_access_exp timestamptz,p_refresh_exp timestamptz)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare v_workspace uuid; v_rows integer;
+begin
+ if auth.role() is distinct from 'service_role' then raise exception 'forbidden' using errcode='42501'; end if;
+ if p_key_id is not null and p_key_id !~ '^[a-z][a-z0-9_-]{1,63}$' then raise exception 'invalid key id' using errcode='22023'; end if;
+ if coalesce(p_enc_access,'')='' or coalesce(p_enc_refresh,'')='' or p_access_exp<=clock_timestamp() or p_refresh_exp<p_access_exp then raise exception 'invalid refresh payload' using errcode='22023'; end if;
+ update public.seller_credentials set access_token_ciphertext=p_enc_access,refresh_token_ciphertext=p_enc_refresh,encryption_key_id=p_key_id,access_expires_at=p_access_exp,refresh_expires_at=p_refresh_exp,credential_version=credential_version+1,refresh_lease_owner=null,refresh_lease_expires_at=null,updated_at=now()
+ where connection_id=p_connection and credential_version=p_version and refresh_fencing_token=p_fencing and refresh_lease_owner=p_worker and refresh_lease_expires_at>clock_timestamp() and (rotation_lease_expires_at is null or rotation_lease_expires_at<=clock_timestamp());
+ get diagnostics v_rows=row_count; if v_rows<>1 then return false; end if;
+ select workspace_id into v_workspace from public.seller_connections where id=p_connection;
+ insert into public.seller_audit_events(workspace_id,connection_id,event_type) values(v_workspace,p_connection,'REFRESH_COMPLETED'); return true;
+end $$;
+
+revoke execute on function public.complete_seller_credential_refresh_v2(uuid,uuid,bigint,bigint,text,text,text,timestamptz,timestamptz) from public,anon,authenticated;
+grant execute on function public.complete_seller_credential_refresh_v2(uuid,uuid,bigint,bigint,text,text,text,timestamptz,timestamptz) to service_role;

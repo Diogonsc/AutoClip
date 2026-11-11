@@ -95,7 +95,7 @@ describe('local Seller OAuth flow', () => {
       accessExpiresAt: tokens.accessExpiresAt, refreshExpiresAt: tokens.refreshExpiresAt, keyVersion: 1,
     });
     assert.deepEqual(userCalls, ['create_seller_oauth_state']);
-    assert.deepEqual(backendCalls, ['claim_seller_oauth_state', 'complete_seller_oauth_authorization']);
+    assert.deepEqual(backendCalls, ['claim_seller_oauth_state', 'complete_seller_oauth_authorization_v2']);
   });
 
   it('starts only when enabled and stores a hash rather than raw state', async () => {

@@ -172,7 +172,7 @@ select throws_ok(
   '42501', null, 'state terminal não aceita reassociação arbitrária de conexão');
 select is((select count(*) from public.seller_shops where connection_id=(select connection_a from seller_ctx)), 0::bigint,
   'lojas da conexão excluída sofrem cascade');
-select is((select connection_id from public.seller_audit_events where event_type='OAUTH_COMPLETED' and workspace_id=(select workspace_a from seller_ctx) limit 1), null::uuid,
+select ok(exists(select 1 from public.seller_audit_events where event_type='OAUTH_COMPLETED' and workspace_id=(select workspace_a from seller_ctx) and connection_id is null),
   'auditoria preserva workspace e anula connection_id');
 select is((public.acquire_seller_credential_refresh(
   '20000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002'

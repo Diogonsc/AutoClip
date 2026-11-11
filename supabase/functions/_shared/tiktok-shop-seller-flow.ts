@@ -7,6 +7,8 @@ import {
 import {
   SELLER_CREDENTIAL_KEY_VERSION,
   encryptSellerCredential,
+  encryptSellerCredentialWithKeyring,
+  type SellerCredentialKeyring,
   type SellerCredentialContext,
 } from './tiktok-shop-seller-crypto.ts';
 
@@ -33,6 +35,7 @@ export type SellerOAuthPersistence = {
     accessExpiresAt: string;
     refreshExpiresAt: string;
     keyVersion: number;
+    encryptionKeyId: string | null;
   }): Promise<void>;
 };
 
@@ -47,7 +50,8 @@ export type SellerOAuthCallbackDependencies = {
   enabled: boolean;
   persistence: SellerOAuthPersistence;
   exchangeCode(code: string, signal?: AbortSignal): Promise<SellerTokens>;
-  encryptionKey: CryptoKey;
+  encryptionKey?: CryptoKey;
+  keyring?: SellerCredentialKeyring;
   connectionId?: () => string;
 };
 
@@ -59,9 +63,13 @@ export class SellerOAuthFlowError extends Error {
     super('TikTok Shop Seller authorization could not be completed');
   }
 }
-
 function requireEnabled(enabled: boolean): void {
   if (!enabled) throw new SellerOAuthFlowError('feature_unavailable');
+}
+
+function requiredLegacyKey(key: CryptoKey | undefined): CryptoKey {
+  if (!key) throw new SellerOAuthFlowError('authorization_failed');
+  return key;
 }
 
 function uuid(): string {
@@ -118,16 +126,16 @@ export async function completeSellerOAuthCallback(
     const tokens = await dependencies.exchangeCode(query.code, signal);
     if (!validSellerTokens(tokens)) throw new SellerOAuthFlowError('authorization_failed');
     const connectionId = claimed.connectionId ?? (dependencies.connectionId ?? uuid)();
-    const encryptedAccessToken = await encryptSellerCredential(
-      dependencies.encryptionKey,
-      tokens.accessToken,
-      credentialContext(claimed.workspaceId, connectionId, 'access'),
-    );
-    const encryptedRefreshToken = await encryptSellerCredential(
-      dependencies.encryptionKey,
-      tokens.refreshToken,
-      credentialContext(claimed.workspaceId, connectionId, 'refresh'),
-    );
+    const encrypted = dependencies.keyring
+      ? await Promise.all([
+        encryptSellerCredentialWithKeyring(dependencies.keyring, tokens.accessToken, credentialContext(claimed.workspaceId, connectionId, 'access')),
+        encryptSellerCredentialWithKeyring(dependencies.keyring, tokens.refreshToken, credentialContext(claimed.workspaceId, connectionId, 'refresh')),
+      ])
+      : await Promise.all([
+        encryptSellerCredential(requiredLegacyKey(dependencies.encryptionKey), tokens.accessToken, credentialContext(claimed.workspaceId, connectionId, 'access')).then((ciphertext) => ({ ciphertext, keyId: null })),
+        encryptSellerCredential(requiredLegacyKey(dependencies.encryptionKey), tokens.refreshToken, credentialContext(claimed.workspaceId, connectionId, 'refresh')).then((ciphertext) => ({ ciphertext, keyId: null })),
+      ]);
+    if (encrypted[0].keyId !== encrypted[1].keyId) throw new SellerOAuthFlowError('authorization_failed');
 
     await dependencies.persistence.completeAuthorization({
       stateId: claimed.id,
@@ -137,11 +145,12 @@ export async function completeSellerOAuthCallback(
       sellerName: tokens.sellerName,
       region: tokens.region,
       scopes: tokens.scopes,
-      encryptedAccessToken,
-      encryptedRefreshToken,
+      encryptedAccessToken: encrypted[0].ciphertext,
+      encryptedRefreshToken: encrypted[1].ciphertext,
       accessExpiresAt: tokens.accessExpiresAt,
       refreshExpiresAt: tokens.refreshExpiresAt,
       keyVersion: SELLER_CREDENTIAL_KEY_VERSION,
+      encryptionKeyId: encrypted[0].keyId,
     });
     return { connectionId };
   } catch {

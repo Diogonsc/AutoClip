@@ -6,7 +6,7 @@ import { corsHeaders, json, parseOrigins } from '../_shared/http.ts';
 import { env, envOptional } from '../_shared/env.ts';
 import { isTikTokShopEnabled } from '../_shared/tiktok-shop-availability.ts';
 import { sellerTokenRequest } from '../_shared/tiktok-shop-seller-oauth.ts';
-import { importSellerCredentialKey } from '../_shared/tiktok-shop-seller-crypto.ts';
+import { importSellerCredentialKeyringFromEnvironment } from '../_shared/tiktok-shop-seller-crypto.ts';
 import { completeSellerOAuthCallback, SELLER_REQUIRED_SCOPES } from '../_shared/tiktok-shop-seller-flow.ts';
 import { createSellerOAuthPersistence, type SellerOAuthRpcClient } from '../_shared/tiktok-shop-seller-persistence.ts';
 import { routeSharedTikTokOAuthCallback, type SharedTikTokOAuthParams } from '../_shared/tiktok-shared-oauth-router.ts';
@@ -103,11 +103,15 @@ Deno.serve(async (req) => {
     const sellerCallback = async (request: Request, params: SharedTikTokOAuthParams, signal: AbortSignal) => {
       try {
         const persistence = createSellerOAuthPersistence(sellerRpc, sellerRpc);
-        const encryptionKey = await importSellerCredentialKey(env('TIKTOK_SHOP_SELLER_TOKEN_ENCRYPTION_KEY'));
+        const keyring = await importSellerCredentialKeyringFromEnvironment({
+          activeKeyId: envOptional('TIKTOK_SHOP_SELLER_ACTIVE_KEY_ID'),
+          keyringJson: envOptional('TIKTOK_SHOP_SELLER_KEYRING'),
+          legacyKey: envOptional('TIKTOK_SHOP_SELLER_TOKEN_ENCRYPTION_KEY'),
+        });
         await completeSellerOAuthCallback(params, {
           enabled: true,
           persistence,
-          encryptionKey,
+          keyring,
           exchangeCode: (code, requestSignal) => sellerTokenRequest('exchange', {
             appKey: env('TIKTOK_SHOP_APP_KEY'),
             appSecret: env('TIKTOK_SHOP_APP_SECRET'),

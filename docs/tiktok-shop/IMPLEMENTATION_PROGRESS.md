@@ -178,6 +178,33 @@
   doubles tipados dos testes. Não houve mudança em migrations, Edge Function
   publicada, flag, segredo, callback remoto ou Content Posting.
 
+## Fase 1B.13 — hardening criptográfico e rotação segura
+
+**Status:** CONCLUÍDA LOCALMENTE / NO-GO PARA SANDBOX REAL E PRODUÇÃO
+
+- Implementado keyring backend versionado para Seller: key ID explícito, uma
+  chave ativa, chaves anteriores apenas para decrypt e falha fechada para
+  material/key ID/formato inválido. A credencial legada v1 somente aceita a
+  chave `legacy-v1` configurada explicitamente; não existe trial-decrypt.
+- Novo envelope v2 autentica o key ID na AAD juntamente com workspace,
+  connection e tipo de token. IV, ciphertext, tag, AAD ou key ID adulterados
+  são rejeitados antes do uso do plaintext.
+- As migrations locais `20261111000001`–`...00004` adicionam key ID, leases e
+  fencing de rotação, lote limitado com `SKIP LOCKED`, CAS atômico e RPC v2 de
+  refresh que persiste key ID. O refresh e a rotação se excluem mutuamente;
+  `credential_version` impede restaurar token renovado.
+- Documentados design e runbook de retomada/rollback operacional. Não há job
+  publicado nem execução sobre credenciais reais; logs previstos contêm apenas
+  contadores seguros.
+- Evidências desta fase: `supabase test db --local` 21 arquivos/341 testes;
+  Bun direcionado crypto/rotação/refresh/callback 18/18; E2E descartável
+  Playwright 32/32 (desktop/mobile). Todos usam material sintético. O Bun
+  global não é verde: 169 passaram, mas media validation não encontrou
+  `npm:@jsquash/jpeg@1.6.0/decode.js`, falha fora do caminho Seller que deve ser
+  saneada antes de tratá-lo como gate integral. Ainda faltam verificações de keyring, backup, observabilidade e
+  rotação em ambiente remoto autorizado, além da liberação TikTok da primeira
+  autorização BR.
+
 ## Fase 1B.10 — interface e demonstração local Seller
 
 **Status:** GO PARA REVISÃO LOCAL / NO-GO PARA SANDBOX E PRODUÇÃO
