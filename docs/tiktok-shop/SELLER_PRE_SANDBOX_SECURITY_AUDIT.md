@@ -100,3 +100,19 @@ usa imports dinâmicos literais por runtime; ela mantém a validação WASM real
 Nova execução descartável passou 32/32 (16 desktop, 16 mobile). Evidência local
 adicional: Bun global 174/174, pgTAP 341/341, Node 13/13, Deno check e Vitest
 57/57, typecheck e build aprovados.
+
+## Complemento 1B.15A — telemetria persistente local
+
+A migration local `20261112000001` acrescenta `seller_telemetry_events` com
+schema fechado, retenção máxima de 30 dias, RLS e nenhum grant a usuários. As
+duas RPCs (`record` e `purge`) exigem `service_role`, usam `search_path=''` e
+rejeitam correlação, categoria ou payload fora da allowlist. O registro não
+tem campos livres, tenant, conexão, loja, PII ou segredo; por isso usuários de
+dois workspaces distintos não podem enumerar eventos um do outro.
+
+O sink é opt-in, limitado a duas tentativas e 250 ms por padrão. O UUID torna
+retry idempotente; falha de telemetria não bloqueia refresh nem rotação. O
+ensaio local aplicou somente esta migration e passou pgTAP 22 arquivos/351
+testes, Bun global 175/175, Deno check, concorrência, Node, Vitest 57/57,
+typecheck/build e Playwright descartável 32/32. Persistência remota,
+agendamento de retenção, exportação, dashboard e alerta continuam BLOCKED.

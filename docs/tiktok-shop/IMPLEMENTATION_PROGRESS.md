@@ -228,6 +228,32 @@
   imports literais por runtime corrigiram o problema sem remover o WASM ou
   reduzir a validação de imagem.
 
+## Fase 1B.15A — consolidação e telemetria persistente pré-Sandbox
+
+**Status:** IMPLEMENTADA LOCALMENTE / NO-GO PARA DEPLOY, SANDBOX E PRODUÇÃO
+
+- O worktree isolado da branch Seller foi confirmado no commit `823dd43`; o
+  worktree principal continha trabalho de terceiros e não foi alterado. O
+  plano de consolidação registra os cinco commits locais sobre a base conhecida
+  da PR #19 e a cadeia completa de migrations Seller.
+- Criada a migration local `20261112000001_seller_telemetry_persistence.sql`:
+  trilha operacional de schema fechado, RPC apenas `service_role`, RLS sem
+  leitura por usuários, idempotência por UUID e retenção de 30 dias com purge
+  paginado. Não armazena tokens, mensagens livres, PII, tenant ou conexão.
+- O sink TypeScript é desacoplado, allowlisted, com timeout e duas tentativas;
+  é opt-in por `TIKTOK_SHOP_TELEMETRY_PERSISTENCE_ENABLED=false` e não é
+  aguardado por OAuth, refresh ou rotação. Não há infraestrutura remota,
+  dashboard ou alerta ativo.
+- Evidências locais atuais: Bun global 175/175; pgTAP 22 arquivos/351;
+  concorrência de state, rotação e telemetria em duas sessões; verificadores
+  Node Seller 7/7 e isolamento 6/6; Deno check; Vitest 57/57; typecheck/build;
+  Playwright descartável 32/32. Não houve OAuth, deploy, migration, secret ou
+  chamada TikTok remota.
+- Pendências para qualquer Sandbox/deploy: inventário e backup remoto,
+  migration ensaiada no alvo, keyring backend, telemetria remota com retenção,
+  janela aprovada, smoke Content Posting e resolução TikTok da primeira
+  autorização BR. Testes locais não comprovam OAuth Seller real.
+
 ## Fase 1B.10 — interface e demonstração local Seller
 
 **Status:** GO PARA REVISÃO LOCAL / NO-GO PARA SANDBOX E PRODUÇÃO

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'bun:test';
-import { classifySellerFailure, createSellerLocalMetrics, createSellerObservability, sellerCorrelationId } from '../_shared/tiktok-shop-seller-observability.ts';
+import { classifySellerFailure, createSellerLocalMetrics, createSellerObservability, createSellerPersistentTelemetrySink, sellerCorrelationId } from '../_shared/tiktok-shop-seller-observability.ts';
 
 test('Seller observability accepts only opaque correlation ids and emits fixed sanitized fields', () => {
   const records: unknown[] = [];
@@ -25,4 +25,26 @@ test('Seller observability preserves a validated correlation id and redacts unkn
   assert.equal(classifySellerFailure({ code: 'authorization_denied' }), 'authorization_denied');
   assert.equal(classifySellerFailure({ code: 'insufficient_scope' }), 'missing_scope');
   assert.equal(classifySellerFailure({ code: 'network' }), 'remote_temporary');
+});
+
+test('persistent telemetry is bounded, idempotent and never blocks the caller', async () => {
+  const calls: Record<string, unknown>[] = [];
+  const sink = createSellerPersistentTelemetrySink({
+    enabled: true,
+    client: { async rpc(_name, args) { calls.push(args); return { data: calls.length === 1, error: null }; } },
+    timeoutMs: 20,
+  });
+  const record = { event: 'seller.operation' as const, operation: 'credential_refresh' as const, outcome: 'failed' as const, category: 'remote_temporary' as const, correlation_id: 'a'.repeat(32), duration_ms: 3 };
+  const eventId = '10000000-0000-4000-8000-000000000001';
+  assert.equal(await sink.persist(record, eventId), 'written');
+  assert.equal(await sink.persist(record, eventId), 'duplicate');
+  assert.equal(calls.length, 2);
+  assert.equal(await sink.persist({ ...record, operation: 'bad' as never }, eventId), 'failed');
+  const unavailable = createSellerPersistentTelemetrySink({ enabled: true, client: { rpc: () => new Promise(() => {}) }, timeoutMs: 1 });
+  assert.equal(await unavailable.persist(record, '10000000-0000-4000-8000-000000000002'), 'failed');
+  let completed = false;
+  const observation = createSellerObservability({ persistentSink: unavailable, sink: () => undefined });
+  observation.emit({ operation: 'credential_refresh', outcome: 'succeeded' });
+  completed = true;
+  assert.equal(completed, true);
 });

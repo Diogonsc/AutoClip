@@ -1,8 +1,9 @@
 # Observabilidade Seller OAuth — desenho local
 
-**Estado:** instrumentação local ativa no código; não há backend remoto de
-métricas, dashboard ou alerta provisionado. Isso não comprova observabilidade
-em Sandbox ou produção.
+**Estado:** instrumentação local ativa no código. A fase 1B.15A adicionou uma
+trilha SQL persistente local, mas ela é opt-in e permanece desligada; não há
+backend remoto de métricas, dashboard ou alerta provisionado. Isso não comprova
+observabilidade em Sandbox ou produção.
 
 ## Correlação e sanitização
 
@@ -36,6 +37,11 @@ token, ciphertext, AAD, secret ou material de keyring. Erros desconhecidos viram
 testável e útil em execução local; reinicia com o processo e **não** é um
 sistema de métricas remoto.
 
+Quando explicitamente aprovado, o sink persistente grava somente o mesmo
+schema fechado em `seller_telemetry_events`, por RPC exclusiva de `service_role`.
+Ele tem retenção de 30 dias e idempotência por UUID, mas é best-effort e não
+é uma outbox transacional. Consulte `SELLER_TELEMETRY_PERSISTENCE_DESIGN.md`.
+
 ## Alertas recomendados, ainda não ativos
 
 - taxa de falha de callback/exchange acima de limiar por janela;
@@ -44,6 +50,7 @@ sistema de métricas remoto.
 - lotes de rotação interrompidos, ou credenciais em key ID antigo após janela;
 - qualquer ativação inesperada da feature flag.
 
-Antes de Sandbox, encaminhar os registros para um sink central, estabelecer
-retenção, acesso mínimo, alertas e runbook testado. Não enviar token ou dados
+Antes de Sandbox, validar a migration no alvo, agendar retenção, encaminhar os
+registros para um sink central, estabelecer acesso mínimo, alertas e runbook
+testado. Não enviar token ou dados
 identificáveis como label para tornar o painel mais detalhado.

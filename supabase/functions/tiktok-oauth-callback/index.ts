@@ -1,7 +1,7 @@
 // Callback do OAuth do TikTok (redirect_uri). O navegador chega aqui sem JWT (verify_jwt = false):
 // a segurança vem do `state` de uso único, criado por create_oauth_state e consumido aqui.
 import { handleCallback, type CallbackHandlerDeps } from '../_shared/handlers.ts';
-import { buildContext, log } from '../_shared/runtime.ts';
+import { buildContext, log, serviceClient } from '../_shared/runtime.ts';
 import { corsHeaders, json, parseOrigins } from '../_shared/http.ts';
 import { env, envOptional } from '../_shared/env.ts';
 import { isTikTokShopEnabled } from '../_shared/tiktok-shop-availability.ts';
@@ -12,13 +12,19 @@ import { createSellerOAuthPersistence, type SellerOAuthRpcClient } from '../_sha
 import { routeSharedTikTokOAuthCallback, type SharedTikTokOAuthParams } from '../_shared/tiktok-shared-oauth-router.ts';
 import { sellerOAuthCallbackResponse } from '../_shared/tiktok-shared-oauth-response.ts';
 import { classifySharedTikTokOAuthState, type SharedOAuthStateDatabase } from '../_shared/tiktok-shared-oauth-classifier.ts';
-import { classifySellerFailure, createSellerObservability, sellerOperationHeaders } from '../_shared/tiktok-shop-seller-observability.ts';
+import { classifySellerFailure, createSellerObservability, createSellerPersistentTelemetrySink, sellerOperationHeaders } from '../_shared/tiktok-shop-seller-observability.ts';
 
 declare const Deno: { serve(handler: (req: Request) => Response | Promise<Response>): unknown };
 
 Deno.serve(async (req) => {
   const observedAt = Date.now();
-  const observability = createSellerObservability({ request: req });
+  const observability = createSellerObservability({
+    request: req,
+    persistentSink: createSellerPersistentTelemetrySink({
+      enabled: isTikTokShopEnabled() && envOptional('TIKTOK_SHOP_TELEMETRY_PERSISTENCE_ENABLED') === 'true',
+      client: { rpc: <T>(name: string, args: Record<string, unknown>) => serviceClient().rpc(name, args) as unknown as Promise<{ data: T | null; error: unknown | null }> },
+    }),
+  });
   const origins = parseOrigins(envOptional('WEB_URL'));
   const headers = corsHeaders(req.headers.get('origin'), origins);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });

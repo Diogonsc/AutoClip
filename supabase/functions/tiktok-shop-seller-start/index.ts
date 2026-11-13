@@ -6,13 +6,21 @@ import { rpcAsUser, serviceClient } from '../_shared/runtime.ts';
 import { isTikTokShopEnabled } from '../_shared/tiktok-shop-availability.ts';
 import { createSellerOAuthPersistence, type SellerOAuthRpcClient } from '../_shared/tiktok-shop-seller-persistence.ts';
 import { handleSellerOAuthStart } from '../_shared/tiktok-shop-seller-start-handler.ts';
-import { createSellerObservability, sellerOperationHeaders } from '../_shared/tiktok-shop-seller-observability.ts';
+import { createSellerObservability, createSellerPersistentTelemetrySink, sellerOperationHeaders } from '../_shared/tiktok-shop-seller-observability.ts';
 
 declare const Deno: { serve(handler: (req: Request) => Response | Promise<Response>): unknown };
 
 Deno.serve(async (req) => {
   const observedAt = Date.now();
-  const observability = createSellerObservability({ request: req });
+  const observability = createSellerObservability({
+    request: req,
+    // The persistence path is explicitly off unless both deployment gates are
+    // enabled. Its best-effort sink can never affect the OAuth start response.
+    persistentSink: createSellerPersistentTelemetrySink({
+      enabled: isTikTokShopEnabled() && envOptional('TIKTOK_SHOP_TELEMETRY_PERSISTENCE_ENABLED') === 'true',
+      client: { rpc: <T>(name: string, args: Record<string, unknown>) => serviceClient().rpc(name, args) as unknown as Promise<{ data: T | null; error: unknown | null }> },
+    }),
+  });
   const headers = corsHeaders(req.headers.get('origin'), parseOrigins(envOptional('WEB_URL')));
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, ...sellerOperationHeaders(observability.correlationId) } });
   let response: Response;

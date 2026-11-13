@@ -5,6 +5,7 @@ import {
   importSellerCredentialKeyring, importSellerCredentialKeyringFromEnvironment, SELLER_LEGACY_KEY_ID, SellerCredentialError,
 } from '../_shared/tiktok-shop-seller-crypto.ts';
 import { rotateSellerCredentialBatch, type SellerRotationCandidate, type SellerRotationStore } from '../_shared/tiktok-shop-seller-key-rotation.ts';
+import { createSellerObservability } from '../_shared/tiktok-shop-seller-observability.ts';
 
 const oldMaterial = 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=';
 const newMaterial = 'ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=';
@@ -57,7 +58,8 @@ describe('Seller keyring and bounded rotation', () => {
     const old = keyring.keys.get(SELLER_LEGACY_KEY_ID)!;
     const store = new RotationStore();
     store.row = { connectionId: conn, workspaceId: ws, credentialVersion: 4, rotationFencingToken: 8, encryptionKeyId: null, accessCiphertext: await encryptSellerCredential(old, 'access-before', context('access')), refreshCiphertext: await encryptSellerCredential(old, 'refresh-before', context('refresh')) };
-    assert.deepEqual(await rotateSellerCredentialBatch({ keyring, store, workerId: () => '30000000-0000-0000-0000-000000000001' }), { claimed: 1, migrated: 1, skipped: 0, concurrent: 0, failed: 0 });
+    const observability = createSellerObservability({ sink: () => undefined, persistentSink: { async persist() { throw new Error('telemetry unavailable'); } } });
+    assert.deepEqual(await rotateSellerCredentialBatch({ keyring, store, workerId: () => '30000000-0000-0000-0000-000000000001', observability }), { claimed: 1, migrated: 1, skipped: 0, concurrent: 0, failed: 0 });
     assert.equal(store.row.encryptionKeyId, 'key-2026');
     assert.equal(await decryptSellerCredentialWithKeyring(keyring, store.row.refreshCiphertext, store.row.encryptionKeyId, context('refresh')), 'refresh-before');
     assert.deepEqual(await rotateSellerCredentialBatch({ keyring, store }), { claimed: 0, migrated: 0, skipped: 0, concurrent: 0, failed: 0 });
