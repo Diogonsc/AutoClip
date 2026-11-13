@@ -7,6 +7,7 @@ import {
   SELLER_CREDENTIAL_KEY_VERSION,
   type SellerCredentialKeyring,
 } from './tiktok-shop-seller-crypto.ts';
+import { classifySellerFailure, type SellerObservability } from './tiktok-shop-seller-observability.ts';
 
 export type SellerRefreshLease = { state: 'ACQUIRED' | 'BUSY' | 'REAUTH_REQUIRED'; workspaceId?: string; sellerOpenId?: string; credentialVersion?: number; fencingToken?: number };
 export type SellerRefreshStore = {
@@ -19,21 +20,33 @@ export class SellerRefreshError extends Error { constructor(public readonly code
 
 export async function refreshSellerCredentials(input: {
   enabled: boolean; connectionId: string; workspaceId: string; accessExpiresAt: string; encryptionKey?: CryptoKey; keyring?: SellerCredentialKeyring;
-  store: SellerRefreshStore; refresh(refreshToken: string, signal?: AbortSignal): Promise<SellerTokens>; workerId?: () => string; now?: () => number; marginMs?: number; signal?: AbortSignal;
+  store: SellerRefreshStore; refresh(refreshToken: string, signal?: AbortSignal): Promise<SellerTokens>; workerId?: () => string; now?: () => number; marginMs?: number; signal?: AbortSignal; observability?: SellerObservability;
 }): Promise<'fresh' | 'refreshed'> {
-  if (!input.enabled) throw new SellerRefreshError('reauth_required');
+  if (!input.enabled) {
+    input.observability?.emit({ operation: 'feature_flag', outcome: 'rejected', category: 'feature_disabled' });
+    throw new SellerRefreshError('reauth_required');
+  }
   const now = input.now ?? Date.now;
-  if (Date.parse(input.accessExpiresAt) > now() + (input.marginMs ?? 60_000)) return 'fresh';
+  if (Date.parse(input.accessExpiresAt) > now() + (input.marginMs ?? 60_000)) {
+    input.observability?.emit({ operation: 'credential_refresh', outcome: 'succeeded' });
+    return 'fresh';
+  }
   const workerId = (input.workerId ?? (() => crypto.randomUUID()))();
   const lease = await input.store.acquire(input.connectionId, workerId);
-  if (lease.state === 'BUSY') throw new SellerRefreshError('busy');
+  if (lease.state === 'BUSY') {
+    input.observability?.emit({ operation: 'credential_refresh', outcome: 'contended', category: 'lease_busy' });
+    throw new SellerRefreshError('busy');
+  }
   const { workspaceId, sellerOpenId, credentialVersion, fencingToken } = lease;
   if (
     lease.state !== 'ACQUIRED' || !workspaceId || !sellerOpenId
     || typeof credentialVersion !== 'number' || !Number.isInteger(credentialVersion)
     || typeof fencingToken !== 'number' || !Number.isInteger(fencingToken)
   ) throw new SellerRefreshError('reauth_required');
-  if (workspaceId !== input.workspaceId) throw new SellerRefreshError('reauth_required');
+  if (workspaceId !== input.workspaceId) {
+    input.observability?.emit({ operation: 'credential_refresh', outcome: 'rejected', category: 'unauthorized' });
+    throw new SellerRefreshError('reauth_required');
+  }
   try {
     const stored = await input.store.read(input.connectionId, workerId, fencingToken);
     if (stored.workspaceId !== input.workspaceId || stored.sellerOpenId !== sellerOpenId || stored.credentialVersion !== credentialVersion || stored.keyVersion !== SELLER_CREDENTIAL_KEY_VERSION) throw new Error('refresh context mismatch');
@@ -54,10 +67,15 @@ export async function refreshSellerCredentials(input: {
       ]);
     if (encrypted[0].keyId !== encrypted[1].keyId) throw new Error('refresh key mismatch');
     const saved = await input.store.complete({ connectionId: input.connectionId, workerId, fencingToken, credentialVersion, encryptionKeyId: encrypted[0].keyId, accessCiphertext: encrypted[0].ciphertext, refreshCiphertext: encrypted[1].ciphertext, accessExpiresAt: tokens.accessExpiresAt, refreshExpiresAt: tokens.refreshExpiresAt });
-    if (!saved) throw new Error('fencing lost');
+    if (!saved) {
+      input.observability?.emit({ operation: 'credential_refresh', outcome: 'contended', category: 'fencing_lost' });
+      throw new Error('fencing lost');
+    }
+    input.observability?.emit({ operation: 'credential_refresh', outcome: 'succeeded' });
     return 'refreshed';
-  } catch {
+  } catch (error) {
     await input.store.fail({ connectionId: input.connectionId, workerId, fencingToken, credentialVersion, reason: 'REFRESH_OUTCOME_UNKNOWN' }).catch(() => undefined);
+    input.observability?.emit({ operation: 'credential_refresh', outcome: 'failed', category: classifySellerFailure(error) });
     throw new SellerRefreshError('failed');
   }
 }

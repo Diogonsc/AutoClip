@@ -14,6 +14,7 @@ import {
 } from '../_shared/tiktok-shop-seller-flow.ts';
 import type { SellerTokens } from '../_shared/tiktok-shop-seller-oauth.ts';
 import { createSellerOAuthPersistence } from '../_shared/tiktok-shop-seller-persistence.ts';
+import { createSellerObservability } from '../_shared/tiktok-shop-seller-observability.ts';
 
 const workspaceA = '10000000-0000-0000-0000-000000000001';
 const connectionA = '20000000-0000-0000-0000-000000000001';
@@ -169,6 +170,23 @@ describe('local Seller OAuth flow', () => {
       }),
     );
     assert.equal(replay.completed.length, 0);
+  });
+
+  it('emits sanitized callback telemetry without OAuth material', async () => {
+    const records: unknown[] = [];
+    const store = new Store();
+    await assert.rejects(
+      () => completeSellerOAuthCallback({ state: 'raw-state', code: 'authorization-code' }, {
+        enabled: true, persistence: store, encryptionKey: key,
+        observability: createSellerObservability({ correlationId: 'b'.repeat(32), sink: (record) => records.push(record) }),
+        exchangeCode: async () => { throw new Error('access_token=secret refresh_token=also-secret'); },
+      }),
+      SellerOAuthFlowError,
+    );
+    const serialized = JSON.stringify(records);
+    assert.equal(serialized.includes('authorization-code'), false);
+    assert.equal(serialized.includes('secret'), false);
+    assert.equal(serialized.includes('raw-state'), false);
   });
 
   it('rejects a Seller token with missing required scopes before persistence', async () => {

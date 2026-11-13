@@ -20,7 +20,7 @@ deploy, alteração de secret ou consulta ao ambiente remoto.
 | Crítica | Nenhum achado local confirmado. | RLS/grants e testes negativos abaixo. | Sem correção emergencial. |
 | Alta | Nenhum bypass local confirmado de workspace, state ou ciphertext. | pgTAP, concorrência real e Bun. | Manter smoke remoto obrigatório. |
 | Média | Rotação operacional de chave Seller estava ausente. | Keyring versionado, CAS/leases, pgTAP e Bun adicionados nesta fase. | **PASS local**; execução remota continua bloqueada. |
-| Média | Métricas/alertas remotos e correlação ponta a ponta não possuem evidência local verificável. | Eventos DB geram `correlation_id`; não há pipeline de métricas/alerta provisionado. | **NOT VERIFIED/BLOCKED** para operação Sandbox controlada. |
+| Média | Métricas/alertas remotos e correlação ponta a ponta não possuem evidência local verificável. | Eventos locais sanitizados com correlação opaca; não há pipeline/alerta remoto provisionado. | **BLOCKED** para operação Sandbox controlada. |
 | Média | Compatibilidade, backup e locks no banco remoto não foram verificados. | Migrations aplicadas somente em stacks locais descartáveis. | **BLOCKED** até inventário/backup remoto autorizado. |
 | Baixa | Flag visual do cliente é uma barreira de UX; a autoridade é a flag compilada no backend. | testes de isolamento e handler fail-closed. | Não usar flag cliente como controle de segurança. |
 
@@ -80,3 +80,23 @@ e um arquivo de media validation não carregou `npm:@jsquash/jpeg@1.6.0/decode.j
 Esse erro ocorre fora do caminho Seller/keyring; os testes Seller direcionados
 passaram. A dependência deve ser corrigida/reinstalada antes de usar aquele
 comando como gate global de release.
+
+## Complemento 1B.14 — observabilidade e regressão global
+
+O adaptador local `seller.operation` registra somente operação, resultado,
+categoria, duração, contador e correlation ID opaco. Start, callback,
+exchange/persistência, refresh e rotação foram conectados ao adaptador; os
+testes garantem que valores OAuth fornecidos no request não aparecem no log.
+Não existe coletor remoto, dashboard ou alerta ativo.
+
+A falha Bun foi reproduzida e corrigida: Bun não resolvia imports `npm:` de
+`@jsquash/*`, embora Deno resolvesse pelo lock. Dependências fixadas e carregador
+dual-runtime mantêm os mesmos decoders WASM. A suíte global passou localmente;
+isso não altera o requisito de validação em ambiente alvo.
+
+Na validação E2E inicial, o import dinâmico por variável não foi pré-empacotado
+pelo runtime Edge e a fixture falhou com `IMAGE_VALIDATION_FAILED`. A correção
+usa imports dinâmicos literais por runtime; ela mantém a validação WASM real.
+Nova execução descartável passou 32/32 (16 desktop, 16 mobile). Evidência local
+adicional: Bun global 174/174, pgTAP 341/341, Node 13/13, Deno check e Vitest
+57/57, typecheck e build aprovados.

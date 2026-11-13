@@ -14,7 +14,9 @@
 | Compatibilidade remota/locks | nenhuma evidência remota permitida | BLOCKED | Média | DBA/Plataforma | leitura remota aprovada | Sim |
 | Flag/backend fail-closed | Node 13, Bun start, endpoints 404 E2E | PASS local | Alta | Engenharia | manter false até janela | Não |
 | DEMO sem I/O sensível | source isolation + Playwright desktop/mobile | PASS local | Média | Engenharia | revisão visual aprovada | Não |
-| Logs/métricas/alertas | eventos DB sanitizados; pipeline não auditado | NOT VERIFIED | Média | SRE/Segurança | dashboards/alertas e retenção confirmados | Sim |
+| Regressão global Bun/mídia | Bun 174/174; decoder WASM real em Bun e Deno | PASS local | Alta | Engenharia | manter lockfile e E2E descartável no gate | Não |
+| Logs/correlação local | eventos `seller.operation`, correlação opaca, testes de sanitização | PASS local | Alta | Engenharia | manter esquema/sanitização no deploy | Não |
+| Métricas/alertas remotos | adaptador process-local; nenhum sink/dashboard/alerta provisionado | BLOCKED | Média | SRE/Segurança | métricas centralizadas, retenção e alertas testados | Sim |
 | Partner Center primeira autorização | ticket ainda pendente; tela Renovar | BLOCKED | Alta | Owner TikTok | resposta oficial e evidência sanitizada | Sim, TikTok |
 | Produção | pré-requisitos acima incompletos | NO-GO | Alta | Release owner | todos os BLOCKED resolvidos | Sim |
 

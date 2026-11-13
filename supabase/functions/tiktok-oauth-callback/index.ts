@@ -12,10 +12,13 @@ import { createSellerOAuthPersistence, type SellerOAuthRpcClient } from '../_sha
 import { routeSharedTikTokOAuthCallback, type SharedTikTokOAuthParams } from '../_shared/tiktok-shared-oauth-router.ts';
 import { sellerOAuthCallbackResponse } from '../_shared/tiktok-shared-oauth-response.ts';
 import { classifySharedTikTokOAuthState, type SharedOAuthStateDatabase } from '../_shared/tiktok-shared-oauth-classifier.ts';
+import { classifySellerFailure, createSellerObservability, sellerOperationHeaders } from '../_shared/tiktok-shop-seller-observability.ts';
 
 declare const Deno: { serve(handler: (req: Request) => Response | Promise<Response>): unknown };
 
 Deno.serve(async (req) => {
+  const observedAt = Date.now();
+  const observability = createSellerObservability({ request: req });
   const origins = parseOrigins(envOptional('WEB_URL'));
   const headers = corsHeaders(req.headers.get('origin'), origins);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
@@ -98,8 +101,14 @@ Deno.serve(async (req) => {
         }>,
     };
 
-    const invalidState = () => json({ result: 'invalid_state' }, 200, headers);
-    const unavailable = () => json({ result: 'error' }, 503, headers);
+    const invalidState = () => {
+      observability.emit({ operation: 'oauth_callback', outcome: 'rejected', category: 'invalid_state', durationMs: Date.now() - observedAt });
+      return json({ result: 'invalid_state' }, 200, headers);
+    };
+    const unavailable = () => {
+      observability.emit({ operation: 'configuration', outcome: 'failed', category: 'configuration', durationMs: Date.now() - observedAt });
+      return json({ result: 'error' }, 503, headers);
+    };
     const sellerCallback = async (request: Request, params: SharedTikTokOAuthParams, signal: AbortSignal) => {
       try {
         const persistence = createSellerOAuthPersistence(sellerRpc, sellerRpc);
@@ -112,6 +121,7 @@ Deno.serve(async (req) => {
           enabled: true,
           persistence,
           keyring,
+          observability,
           exchangeCode: (code, requestSignal) => sellerTokenRequest('exchange', {
             appKey: env('TIKTOK_SHOP_APP_KEY'),
             appSecret: env('TIKTOK_SHOP_APP_SECRET'),
@@ -120,17 +130,18 @@ Deno.serve(async (req) => {
             signal: requestSignal,
           }),
         }, signal);
+        observability.emit({ operation: 'oauth_callback', outcome: 'succeeded', durationMs: Date.now() - observedAt });
         return sellerOAuthCallbackResponse(request, headers, c.webUrl, 'connected');
-      } catch {
+      } catch (error) {
         // Never reflect the authorization code, token response or persistence details.
-        log('seller.callback_failed');
+        observability.emit({ operation: 'oauth_callback', outcome: 'failed', category: classifySellerFailure(error), durationMs: Date.now() - observedAt });
         // A controlled 200 response lets the web callback distinguish Seller
         // failure from Content Posting without exposing a provider error body.
         return sellerOAuthCallbackResponse(request, headers, c.webUrl, 'error');
       }
     };
 
-    return await routeSharedTikTokOAuthCallback(req, {
+    const response = await routeSharedTikTokOAuthCallback(req, {
       classifyState: (state) => classifySharedTikTokOAuthState(state, stateDatabase),
       handleContentPosting: (request) => handleCallback(request, contentDependencies),
       handleSeller: sellerCallback,
@@ -138,8 +149,12 @@ Deno.serve(async (req) => {
       unavailable,
       methodNotAllowed: () => json({ error: 'method_not_allowed' }, 405, headers),
     });
+    response.headers.set('x-correlation-id', observability.correlationId);
+    return response;
   } catch {
-    log('callback.fatal');
-    return json({ error: 'callback_unavailable' }, 500, headers);
+    observability.emit({ operation: 'oauth_callback', outcome: 'failed', category: 'internal', durationMs: Date.now() - observedAt });
+    const result = json({ error: 'callback_unavailable' }, 500, headers);
+    result.headers.set('x-correlation-id', observability.correlationId);
+    return result;
   }
 });

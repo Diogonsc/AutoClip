@@ -6,35 +6,47 @@ import { rpcAsUser, serviceClient } from '../_shared/runtime.ts';
 import { isTikTokShopEnabled } from '../_shared/tiktok-shop-availability.ts';
 import { createSellerOAuthPersistence, type SellerOAuthRpcClient } from '../_shared/tiktok-shop-seller-persistence.ts';
 import { handleSellerOAuthStart } from '../_shared/tiktok-shop-seller-start-handler.ts';
+import { createSellerObservability, sellerOperationHeaders } from '../_shared/tiktok-shop-seller-observability.ts';
 
 declare const Deno: { serve(handler: (req: Request) => Response | Promise<Response>): unknown };
 
 Deno.serve(async (req) => {
+  const observedAt = Date.now();
+  const observability = createSellerObservability({ request: req });
   const headers = corsHeaders(req.headers.get('origin'), parseOrigins(envOptional('WEB_URL')));
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-  const response = await handleSellerOAuthStart(req, {
-    enabled: isTikTokShopEnabled(),
-    validateToken: async (token) => {
-      // Verify expiry/signature before the user-scoped database RPC. The
-      // returned identity is never accepted as workspace authority.
-      const verified = await serviceClient().auth.getUser(token);
-      return !verified.error && Boolean(verified.data.user);
-    },
-    persistenceForUser: (token) => {
-      const userRpc: SellerOAuthRpcClient = {
-        rpc: <T>(name: string, arguments_: Record<string, unknown>) =>
-          rpcAsUser(`Bearer ${token}`, name, arguments_) as unknown as Promise<{
-            data: T | null;
-            error: { message?: string } | null;
-          }>,
-      };
-      return createSellerOAuthPersistence(userRpc, userRpc);
-    },
-    serviceId: () => env('TIKTOK_SHOP_SELLER_SERVICE_ID'),
-  });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, ...sellerOperationHeaders(observability.correlationId) } });
+  let response: Response;
+  try {
+    response = await handleSellerOAuthStart(req, {
+      enabled: isTikTokShopEnabled(),
+      validateToken: async (token) => {
+        // Verify expiry/signature before the user-scoped database RPC. The
+        // returned identity is never accepted as workspace authority.
+        const verified = await serviceClient().auth.getUser(token);
+        return !verified.error && Boolean(verified.data.user);
+      },
+      persistenceForUser: (token) => {
+        const userRpc: SellerOAuthRpcClient = {
+          rpc: <T>(name: string, arguments_: Record<string, unknown>) =>
+            rpcAsUser(`Bearer ${token}`, name, arguments_) as unknown as Promise<{
+              data: T | null;
+              error: { message?: string } | null;
+            }>,
+        };
+        return createSellerOAuthPersistence(userRpc, userRpc);
+      },
+      serviceId: () => env('TIKTOK_SHOP_SELLER_SERVICE_ID'),
+    });
+  } catch {
+    response = new Response(JSON.stringify({ error: 'unavailable' }), { status: 503, headers: { 'content-type': 'application/json' } });
+  }
+  const category = response.status === 503 ? (isTikTokShopEnabled() ? 'configuration' : 'feature_disabled')
+    : response.status === 401 ? 'unauthorized' : response.status >= 400 ? 'invalid_request' : 'none';
+  observability.emit({ operation: 'oauth_start', outcome: response.ok ? 'succeeded' : 'rejected', category, durationMs: Date.now() - observedAt });
 
   const resultHeaders = new Headers(response.headers);
   for (const [name, value] of Object.entries(headers)) resultHeaders.set(name, value);
   resultHeaders.set('cache-control', 'no-store');
+  resultHeaders.set('x-correlation-id', observability.correlationId);
   return new Response(response.body, { status: response.status, headers: resultHeaders });
 });

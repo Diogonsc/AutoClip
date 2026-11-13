@@ -205,6 +205,29 @@
   rotação em ambiente remoto autorizado, além da liberação TikTok da primeira
   autorização BR.
 
+## Fase 1B.14 — observabilidade, recuperação e regressão global
+
+**Status:** CONCLUÍDA LOCALMENTE / NO-GO PARA SANDBOX REAL E PRODUÇÃO
+
+- Corrigida a resolução Bun dos decoders `@jsquash`: o runtime Bun usa pacotes
+  npm fixados e Deno preserva os specifiers `npm:`/WASM. A validação real de
+  imagem não foi removida ou simulada; a suíte global Bun passou localmente.
+- Implementada observabilidade local sanitizada: `x-correlation-id` opaco,
+  operações/resultados/categorias fechadas e métricas apenas process-local.
+  Start, callback, exchange, persistência, refresh e rotação emitem eventos sem
+  token, code, segredo, ciphertext, URL OAuth ou identificador de tenant.
+- Documentado runbook de incidente para lease, fencing, rotação interrompida,
+  chave ausente, persistência ambígua, revogação e configuração. Não há alerta,
+  dashboard, sink de logs central ou recuperação TikTok real configurados.
+- Permanecem bloqueadores externos: Partner Center BR, inventário/backup remoto,
+  keyring backend, observabilidade remota, janela aprovada e OAuth Sandbox real.
+- Evidências 1B.14: Bun global 174/174 (4,33 s); pgTAP 21 arquivos/341 testes;
+  Node isolation/preflight 13/13; Deno check; Vitest 57/57; typecheck/build;
+  Playwright E2E descartável 32/32 (16 desktop/16 mobile). A primeira execução
+  E2E revelou `IMAGE_VALIDATION_FAILED` pelo import dinâmico não empacotável;
+  imports literais por runtime corrigiram o problema sem remover o WASM ou
+  reduzir a validação de imagem.
+
 ## Fase 1B.10 — interface e demonstração local Seller
 
 **Status:** GO PARA REVISÃO LOCAL / NO-GO PARA SANDBOX E PRODUÇÃO

@@ -11,6 +11,7 @@ import {
   type SellerCredentialKeyring,
   type SellerCredentialContext,
 } from './tiktok-shop-seller-crypto.ts';
+import { classifySellerFailure, type SellerObservability } from './tiktok-shop-seller-observability.ts';
 
 export type SellerOAuthClaim = {
   id: string;
@@ -52,6 +53,7 @@ export type SellerOAuthCallbackDependencies = {
   exchangeCode(code: string, signal?: AbortSignal): Promise<SellerTokens>;
   encryptionKey?: CryptoKey;
   keyring?: SellerCredentialKeyring;
+  observability?: SellerObservability;
   connectionId?: () => string;
 };
 
@@ -119,12 +121,16 @@ export async function completeSellerOAuthCallback(
   const claimed = await dependencies.persistence.claimState(await hashSellerState(query.state));
   if (query.error || !query.code) {
     await dependencies.persistence.failState(claimed.id);
+    dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'rejected', category: 'authorization_denied' });
     throw new SellerOAuthFlowError('authorization_denied');
   }
 
+  let exchangeSucceeded = false;
   try {
     const tokens = await dependencies.exchangeCode(query.code, signal);
     if (!validSellerTokens(tokens)) throw new SellerOAuthFlowError('authorization_failed');
+    exchangeSucceeded = true;
+    dependencies.observability?.emit({ operation: 'oauth_exchange', outcome: 'succeeded' });
     const connectionId = claimed.connectionId ?? (dependencies.connectionId ?? uuid)();
     const encrypted = dependencies.keyring
       ? await Promise.all([
@@ -152,10 +158,14 @@ export async function completeSellerOAuthCallback(
       keyVersion: SELLER_CREDENTIAL_KEY_VERSION,
       encryptionKeyId: encrypted[0].keyId,
     });
+    dependencies.observability?.emit({ operation: 'credential_persist', outcome: 'succeeded' });
     return { connectionId };
-  } catch {
+  } catch (error) {
     // State stays terminal after a remote or persistence failure; it is never replayable.
     await dependencies.persistence.failState(claimed.id).catch(() => undefined);
+    const category = classifySellerFailure(error);
+    if (!exchangeSucceeded) dependencies.observability?.emit({ operation: 'oauth_exchange', outcome: 'failed', category });
+    else dependencies.observability?.emit({ operation: 'credential_persist', outcome: 'failed', category });
     throw new SellerOAuthFlowError('authorization_failed');
   }
 }

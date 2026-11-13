@@ -22,6 +22,7 @@ export type SellerCredentialKeyring = {
 export class SellerCredentialError extends Error {
   constructor() {
     super('Seller credentials are unavailable');
+    this.name = 'SellerCredentialError';
   }
 }
 
