@@ -254,6 +254,22 @@
   janela aprovada, smoke Content Posting e resolução TikTok da primeira
   autorização BR. Testes locais não comprovam OAuth Seller real.
 
+## Fase 1B.15B.1 — auditoria remota somente leitura
+
+**Status:** PARCIALMENTE CONCLUÍDA / NO-GO PARA DEPLOY, SANDBOX E PRODUÇÃO
+
+- CLI Management e rewrite Vercel confirmam o projeto AutoClip
+  `djrwfvcxgpyknmizqumn`, PostgreSQL 17.11. O repositório não foi vinculado nem
+  modificado para a auditoria.
+- Ledger remoto confirmado até `20261104000002`, com `20261104000003` remoto
+  sem arquivo nesta branch. As migrations Seller `...080001` a `...120001`
+  continuam pendentes remotamente.
+- Há nove Functions ativas e nenhuma Function Seller; o callback Content
+  Posting ativo é versão 4. Nenhum endpoint foi invocado.
+- Catálogos de banco, RLS/grants/RPCs, backup/restore e observabilidade remota
+  são NÃO VERIFICÁVEIS porque não há credencial PostgreSQL metadata-only. O
+  bloqueio foi registrado sem tentativa de contorno.
+
 ## Fase 1B.10 — interface e demonstração local Seller
 
 **Status:** GO PARA REVISÃO LOCAL / NO-GO PARA SANDBOX E PRODUÇÃO

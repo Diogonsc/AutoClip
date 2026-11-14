@@ -102,7 +102,7 @@ test('passfile is ephemeral mode 0600 and password never reaches child environme
     assert.equal(result.mode,0o600);assert.match(result.contents,/:p\\:a\\\\b\n$/);assert.equal(result.password,undefined);assert.equal(result.secret,undefined);assert.equal(existsSync(result.path),false);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
-test('local manifest is repository-only, ordered, and reports all 32 current migrations',async()=>{const report=await localManifest();assert.equal(report.migrationCount,32);assert.equal(report.migrationAudit.chronologicalOrderValid,true);assert.equal(report.migrationAudit.duplicateVersions.length,0);assert.equal(report.source,'repository only; no Cloud connection');});
+test('local manifest is repository-only, ordered, and reports all 44 current migrations',async()=>{const report=await localManifest();assert.equal(report.migrationCount,44);assert.equal(report.migrationAudit.chronologicalOrderValid,true);assert.equal(report.migrationAudit.duplicateVersions.length,0);assert.equal(report.source,'repository only; no Cloud connection');});
 test('approval candidates are only metadata-only SQL and have no passwords or cascade',async()=>{
   const {readFile,readdir}=await import('node:fs/promises');const dir=new URL('./sql/metadata-only/',import.meta.url);const names=(await readdir(dir)).filter(n=>n.endsWith('.sql')).sort();
   assert.deepEqual(names,['00_create_role.sql','01_grant_minimum_permissions.sql','02_verify_metadata_readonly.sql','03_emergency_revoke_metadata_role.sql','04_remove_metadata_role.sql']);
