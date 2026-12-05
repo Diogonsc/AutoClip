@@ -90,3 +90,40 @@ VERIFICADA** por esta auditoria.
 Próximo passo: obter explicação/fonte versionada de `20261104000003`, aprovar a
 credencial metadata-only e executar o inventário de catálogos; depois registrar
 backup/restore, keyring backend e observabilidade remota antes de propor janela.
+
+---
+
+## Atualização 04/12/2026 — escopo e validade das evidências
+
+A identificação anterior por rewrite local mais projeto CLI **não prova** que a configuração em runtime do frontend publicado aponta ao mesmo projeto. A conclusão anterior de identidade confirmada deve ser lida como identificação do projeto candidato, não confirmação integral Vercel. Ledger e Functions de 13/11 são evidências históricas; não inferir aplicação atual de migrations ou ausência atual de objetos do catálogo.
+
+Nesta revisão: `supabase projects list` confirmou `djrwfvcxgpyknmizqumn` Autoclip ACTIVE_HEALTHY, us-east-1, PostgreSQL 17.11.0.003. GET da página pública retornou HTTP 200; inspeção limitada do script principal não identificou project ref. Sem metadata Vercel: branch, SHA, deployment, separação de ambientes e associação runtime NOT VERIFIED. CLI não vinculada; nenhum link foi executado.
+
+`supabase functions list --project-ref …` retornou ACTIVE: media-validate v3, publication-worker v3, tiktok-channel v3, video-worker-api v3, tiktok-oauth-callback v4, media-serve v3, client-approval v3, admin-users v3 e media-cleanup v3. Apenas client-approval declarou verify_jwt=true; os demais false. Isso é metadado, não prova ausência de autenticação interna ou equivalência de código. Nenhuma Function Seller estava na lista. CORS e dependências implantadas não verificados.
+
+`supabase secrets list --project-ref …`, filtrado para nomes apenas, mostrou TIKTOK_SHOP_APP_KEY, TIKTOK_SHOP_APP_SECRET, TIKTOK_SHOP_REDIRECT_URI e TIKTOK_SHOP_SELLER_SERVICE_ID, além dos nomes padrão Supabase e Creator. Os nomes TIKTOK_SHOP_SELLER_TOKEN_ENCRYPTION_KEY, TIKTOK_SHOP_SELLER_ACTIVE_KEY_ID, TIKTOK_SHOP_SELLER_KEYRING, TIKTOK_SHOP_ENABLED e TIKTOK_SHOP_TELEMETRY_PERSISTENCE_ENABLED não constavam dessa lista específica: MISSING apenas como nomes de secrets Edge nesse projeto; sua existência em outro mecanismo ou ambiente e seus valores efetivos são NOT VERIFIED. Nome presente não prova conteúdo correto. Nenhum valor/digest foi registrado.
+
+Ledger atual e catálogos: BLOCKED; não se executou `migration list` remoto porque não se demonstrou que a CLI não cria ou altera uma role auxiliar. Não foram feitas consultas de registros nem utilizadas credenciais com privilégios não comprovados. Backup, PITR, logs, alertas, flags, Partner Center e Vercel permanecem NOT VERIFIED. Nenhum OAuth, deploy, DDL/DML, teste remoto ou backup realizado.
+
+A inspeção do código local mostra que `SellerLogRecord` contém operação, resultado, categoria, correlation ID, duração e contador; não possui timestamp explícito, status HTTP, código do provedor ou request_id. Timestamp pode existir na infraestrutura de logs, mas não foi verificado. O token adapter descarta request_id e converte rejeição em categoria genérica. Portanto a capacidade de atender ao diagnóstico solicitado pelo TikTok é insuficiente/não demonstrada; exige desenho e teste sanitizado futuros, sem alteração de código nesta fase. Eventos de troca/persistência existem no modelo, mas cobertura ponta a ponta e validações de escopo/expiração por evento não estão demonstradas.
+
+Ver detalhes e limites em `SELLER_REMOTE_DRIFT_MATRIX.md`, `SELLER_SANDBOX_BR_READINESS_REPORT.md`, `SELLER_SANDBOX_BR_AUTHORIZATION_RUNBOOK.md` e `SELLER_SUPPORT_TICKET_HISTORY.md`. Resultado: auditoria parcial; NO-GO deployment, Sandbox e produção.
+
+## Execução por tarefa e comandos sanitizados
+
+| Task | Resultado e evidência | Comandos / pendência |
+|---|---|---|
+| 01 | PARCIAL: projeto candidato e página pública; identidade Vercel incompleta | `supabase projects list`, GET da página e inspeção limitada de assets; obter metadados Vercel |
+| 02 | PARCIAL/BLOQUEADA: dez arquivos locais; ledger histórico, não atual | `git ls-tree`, leitura das migrations; obter ledger com sessão comprovadamente READ ONLY |
+| 03 | BLOQUEADA: catálogo/RLS/grants reais desconhecidos | revisão de SQL versionado; obter credencial restrita e inventário em transação READ ONLY |
+| 04 | PARCIAL: nove Functions atuais, Seller ausentes no candidato | `supabase functions list --project-ref <ref>`; comparar bundles, CORS e autenticação interna |
+| 05 | PARCIAL: nomes de secrets Edge apenas | `supabase secrets list --project-ref <ref>` filtrado em memória para nomes; valores, flags e Vercel desconhecidos |
+| 06 | PARCIAL: controles locais e testes históricos, não implantação | `rg`, leitura de código/migrations e auditoria local anterior; validar catálogos e artefatos |
+| 07 | BLOQUEADA: backup/PITR e restore não comprovados | leitura de runbooks; obter metadados e evidência de recuperação |
+| 08 | PARCIAL: modelo local não captura request_id, status e código do provedor | inspeção `tiktok-shop-seller-observability.ts` e `tiktok-shop-seller-oauth.ts`; projetar captura sanitizada |
+| 09 | CONCLUÍDA para planejamento | runbook separado; não executado |
+| 10 | PARCIAL: evidência histórica de testes descartáveis, saúde atual desconhecida | leitura de progresso e auditoria anterior; nenhum teste remoto |
+| 11 | CONCLUÍDA para registro | histórico do ticket registra fase 1B.16; obter política oficial |
+| 12 | CONCLUÍDA para registro, com controles bloqueados | matriz de prontidão e drift; manter NO-GO |
+
+Testes nesta revisão: `git diff --check` passou; nenhuma suíte funcional executada porque não houve mudança de código e não se confirmou stack descartável desconectada. Evidências anteriores relatam Bun 175/175, pgTAP 351, Vitest 57/57 e Playwright 32/32, sem reexecução atual; não são provas de saúde remota. O worktree principal não foi modificado por esta auditoria. A recriação do worktree isolado usou `git worktree prune --expire now` apenas após dry-run identificar registro cujo diretório havia desaparecido e `git worktree add` na mesma branch. Nenhum push/merge/commit foi feito.

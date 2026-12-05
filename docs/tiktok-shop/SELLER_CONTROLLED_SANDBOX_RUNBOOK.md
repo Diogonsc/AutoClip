@@ -47,3 +47,7 @@ acesso cross-workspace, falha de backup ou métrica/alerta indisponível.
   escopo. Para schema, aplicar somente migration forward compatível.
 - Reabrir a janela somente depois de causa, correção, testes locais e nova
   aprovação documentadas.
+
+## Atualização 04/12/2026
+
+Este runbook não autoriza execução. Antes de qualquer tentativa, observar `SELLER_SANDBOX_BR_AUTHORIZATION_RUNBOOK.md`, especialmente confirmação TikTok, reconciliação do alvo, lacuna de request_id e aprovação explícita do proprietário; primeira chamada API de leitura requer autorização específica. Flags remotas atuais não verificadas.

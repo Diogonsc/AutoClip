@@ -24,3 +24,7 @@
 | Produção | pré-requisitos acima incompletos | NO-GO | Alta | Release owner | todos os BLOCKED resolvidos | Sim |
 
 `PASS local` não equivale a homologação TikTok nem a aprovação de deploy.
+
+## Atualização 04/12/2026
+
+NO-GO para deployment, Seller Sandbox e produção. A associação do projeto Supabase ao runtime Vercel, ledger/catálogos atuais, flags, backups e equivalência de callback não estão comprovados; Functions Seller ausentes no inventário do projeto candidato. A telemetria local não demonstra captura de request_id/status/código do provedor. Consultar `SELLER_SANDBOX_BR_READINESS_REPORT.md` para riscos, critérios e autorização operacional separada.
