@@ -29,3 +29,13 @@
 - Conferir os requisitos atuais de consentimento, preview, duração, disclosure comercial, identidade do criador e tratamento de erros diretamente no portal.
 - Fazer a gravação completa com captura de tela real. Este projeto não gera uma gravação real do TikTok automaticamente.
 - Só após aprovação confirmada, alterar `public.platform_flags.tiktok_audited` para `true` por uma operação administrativa controlada.
+
+## Texto proposto para os escopos na submissão
+
+Revisar os rótulos e os produtos no portal e ajustar o texto ao comportamento demonstrado antes de enviar:
+
+- `user.info.basic`: identifies the TikTok account that the user explicitly connects to AutoClipe, so the user can select the intended creator for a post.
+- `video.publish`: allows the user to configure and schedule an authorized video or photo post through Direct Post, subject to the creator's available settings and TikTok's restrictions.
+- `video.upload`: allows the user to send an authorized video to their TikTok inbox as a draft, where the user completes the posting flow on TikTok.
+
+Não declarar o fluxo Inbox como comprovado até observar o envio e a notificação ou estado correspondente no TikTok. A troca para Inbox deve ser temporária e a configuração original do workspace deve ser restaurada após o teste; não aceitar declarações de direitos ou autorizações em nome do titular.
