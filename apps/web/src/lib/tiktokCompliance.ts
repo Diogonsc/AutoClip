@@ -33,6 +33,13 @@ export function privacyOptionsFor(info: CreatorInfo, brandContent: boolean): str
     : info.privacy_level_options;
 }
 
+/** Mantém somente uma escolha explícita que continue permitida. */
+export function retainPrivacyChoice(current: string, info: CreatorInfo, audited: boolean): string {
+  return current && info.privacy_level_options.includes(current) && (audited || current === "SELF_ONLY")
+    ? current
+    : "";
+}
+
 export function durationProblem(
   info: CreatorInfo | null,
   durationSeconds: number | null,

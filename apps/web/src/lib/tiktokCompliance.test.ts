@@ -4,6 +4,7 @@ import {
   declarationKind,
   durationProblem,
   privacyOptionsFor,
+  retainPrivacyChoice,
   validateCompliance,
   type ComplianceInput,
 } from "./tiktokCompliance";
@@ -42,6 +43,13 @@ describe("rótulos comerciais", () => {
 });
 
 describe("privacidade", () => {
+  it("exige escolha explícita e preserva apenas opções ainda permitidas", () => {
+    expect(retainPrivacyChoice("", info, false)).toBe("");
+    expect(retainPrivacyChoice("SELF_ONLY", info, false)).toBe("SELF_ONLY");
+    expect(retainPrivacyChoice("PUBLIC_TO_EVERYONE", info, false)).toBe("");
+    expect(retainPrivacyChoice("PUBLIC_TO_EVERYONE", info, true)).toBe("PUBLIC_TO_EVERYONE");
+    expect(retainPrivacyChoice("SELF_ONLY", { ...info, privacy_level_options: [] }, true)).toBe("");
+  });
   it("remove Somente eu quando é conteúdo de marca", () => {
     expect(privacyOptionsFor(info, true)).toEqual(["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS"]);
     expect(privacyOptionsFor(info, false)).toHaveLength(3);
