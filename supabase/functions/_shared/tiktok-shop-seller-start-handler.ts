@@ -8,6 +8,7 @@ export type SellerOAuthStartHandlerDependencies = {
   validateToken(token: string): Promise<boolean>;
   persistenceForUser(token: string): SellerOAuthPersistence;
   serviceId(): string;
+  testWorkspaceId?: string;
 };
 
 function bearerToken(value: string | null): string | null {
@@ -31,6 +32,9 @@ export async function handleSellerOAuthStart(
 
   const body = await request.json().catch(() => null) as { workspace_id?: unknown } | null;
   if (!isUuid(body?.workspace_id)) return json({ error: 'invalid_request' }, 400);
+  if (dependencies.testWorkspaceId && body.workspace_id.toLowerCase() !== dependencies.testWorkspaceId) {
+    return tikTokShopUnavailableResponse();
+  }
 
   return handleSellerOAuthStartRequest(request, body.workspace_id, {
     enabled: true,

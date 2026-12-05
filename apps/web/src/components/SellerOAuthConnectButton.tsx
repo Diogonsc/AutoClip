@@ -5,7 +5,9 @@ import { supabase } from "../lib/supabase";
 
 // Deliberately duplicated as a compile-time client guard. The backend guard in
 // tiktok-shop-availability.ts is authoritative and must be enabled separately.
-export const SELLER_OAUTH_UI_ENABLED = false;
+const TEST_WORKSPACE_ID = import.meta.env.VITE_SELLER_TEST_WORKSPACE_ID || "";
+export const SELLER_OAUTH_UI_ENABLED = Boolean(TEST_WORKSPACE_ID);
+export const isSellerTestWorkspace = (workspaceId: string) => SELLER_OAUTH_UI_ENABLED && workspaceId === TEST_WORKSPACE_ID;
 const SELLER_AUTHORIZE_ORIGIN = "https://services.tiktokshop.com";
 
 /** Rejects a compromised/proxied Function response before browser navigation. */
@@ -33,7 +35,7 @@ export function SellerOAuthConnectButton({
 
   // A caller cannot turn on the UI with a prop while the compiled feature is
   // disabled. Backend enforcement remains authoritative in all cases.
-  if (!SELLER_OAUTH_UI_ENABLED || !canManageWorkspace) return null;
+  if (!isSellerTestWorkspace(workspaceId) || !canManageWorkspace) return null;
 
   async function connect() {
     setLoading(true);
