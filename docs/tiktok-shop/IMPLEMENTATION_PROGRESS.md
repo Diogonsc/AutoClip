@@ -345,3 +345,7 @@ Implementadas etapas Seller correlacionadas e status HTTP sanitizado em logs fec
 ## Fase 1B.15B.1C — revisão e regressão local parcial
 
 Corrigido bloqueio comprovado no cancelamento de resposta oversized. Testes em Docker sem rede: Bun 182/182, Node 19/19, Vitest 57/57, typecheck/build e Deno entrypoints; pgTAP telemetria 10/10 e corrida de duas sessões em banco sintético mínimo. Contrato de token Seller, stack completo, Playwright e infraestrutura remota permanecem pendentes. NO-GO Sandbox e produção; ver `SELLER_OAUTH_DIAGNOSTICS_CLOSURE_REPORT.md`.
+
+## Fase 1B.15B.1D — regressão isolada parcial
+
+Header público não determina correlation ID; troca Seller tem prazo e abort best-effort. pgTAP Seller 77/77 e concorrência state, refresh/CAS, rotação e telemetria passaram em banco sintético `--network none`, com apenas duas migrations base e dez Seller. Bun 186/186, Node 19/19, Vitest 57/57, Deno check e build/typecheck passaram sem rede. pgTAP geral, locking cross-workspace e Playwright não foram executados; contrato Seller e auditoria remota permanecem pendentes. Ver `SELLER_ISOLATED_REGRESSION_REPORT.md`. NO-GO Sandbox/produção.

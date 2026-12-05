@@ -53,3 +53,13 @@ No primeiro ensaio PostgreSQL o bootstrap falhou porque o processo temporário d
 HIGH: contrato Seller e request_id indisponíveis; associação Vercel/Supabase, ledger, RLS/grants, flags, callback e backup reais não comprovados. MEDIUM: retenção/acesso a logs e ID de correlação fornecido por cliente; cobertura pgTAP, concorrência e Playwright incompleta. LOW: erro de cifragem ainda se agrupa no estágio de persistência. Nenhum CRITICAL confirmado nesta revisão limitada. Não se afirma conformidade TSP; fase 1B.16 pendente.
 
 Próxima ação: obter documentação oficial específica de token Seller por canal autorizado e comprovar retenção/acesso aos logs; completar auditoria remota somente leitura e regressões em stack interno descartável comprovadamente isolado. Sem avançar automaticamente ou executar deploy/OAuth.
+
+## Plano de continuação 1B.15B.1D
+
+Sequência e aceite: 01 Git/contexto (concluído); 02 stream (testes sintéticos de cancelamento, limites e erros); 03 correlation ID (origem interna, mesma tentativa e testes adversariais); 04 stack descartável (rede isolada e propriedade comprovada); 05 pgTAP/RLS; 06 concorrência real; 07 Playwright; 08 regressões de código; 09 relatório/diff/commit. Tasks 05–07 dependem de 04 e serão bloqueadas se não houver isolamento comprovado. Riscos: conexões externas involuntárias, perda de correlação, execução duplicada de code e exposição de identificadores. Apenas código/testes/documentos locais, sem schema novo nem operações remotas de escrita. Status inicial: 01 concluída, 02–09 pendentes.
+
+## Resultado 1B.15B.1D
+
+Headers externos não determinam mais o correlation ID; IDs internos são gerados aleatoriamente. Token exchange ganhou prazo de 10 segundos, abort e limpeza best-effort, sem retry. Em PostgreSQL rede none com bootstrap sintético, pgTAP Seller 77/77 e corridas de state/refresh/rotação/telemetria passaram; não equivalem ao stack completo. Bun 186/186, Node 19/19, Vitest 57/57, Deno check, typecheck e build passaram com rede none. pgTAP geral, locking entre workspaces e Playwright permanecem pendentes. Ver `SELLER_ISOLATED_REGRESSION_REPORT.md`.
+
+Estado das tasks 1B.15B.1D: 01–03 concluídas localmente; 04 parcial (banco isolado, não stack completo); 05 parcial (77 Seller, não pgTAP geral); 06 parcial (corridas testadas, locking cross-workspace não comprovado); 07 bloqueada (Playwright); 08 parcial; 09 concluída para documentação. A fase segue PARCIAL.

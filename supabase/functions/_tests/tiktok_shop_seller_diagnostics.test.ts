@@ -83,3 +83,40 @@ test('oversized response rejects even if stream cancellation never settles', asy
   const outcome = await Promise.race([exchange.then(() => 'accepted', () => 'rejected'), new Promise<string>(resolve => setTimeout(() => resolve('stuck'), 50))]);
   assert.equal(outcome, 'rejected');
 });
+
+test('timeout bounds stalled headers and stalled bodies without retry', async () => {
+  let calls=0; let transportSignal: AbortSignal | null=null;
+  await assert.rejects(sellerTokenRequest('exchange',{...input,timeoutMs:10},async (_url,opts)=>{calls++;transportSignal=opts?.signal as AbortSignal;return new Promise<Response>(()=>{});},()=>10), (e: unknown) => !!e && typeof e==='object' && 'code' in e && e.code==='network');
+  assert.equal(calls,1);assert.equal(transportSignal?.aborted,true);
+  let cancelled=false;
+  const stalled=new ReadableStream<Uint8Array>({cancel(){cancelled=true;}});
+  await assert.rejects(sellerTokenRequest('exchange',{...input,timeoutMs:10},async()=>new Response(stalled),()=>10));
+  assert.equal(cancelled,true);
+});
+
+test('caller abort stops a stalled exchange and closed or failed streams fail safely', async () => {
+  const controller=new AbortController(); let calls=0;
+  const operation=sellerTokenRequest('exchange',{...input,signal:controller.signal,timeoutMs:200},async()=>{calls++;return new Promise<Response>(()=>{});},()=>10);
+  controller.abort();
+  await assert.rejects(operation,(e: unknown)=>!!e && typeof e==='object' && 'code' in e && e.code==='cancelled');assert.equal(calls,1);
+  for (const stream of [new ReadableStream<Uint8Array>({start(c){c.close();}}),new ReadableStream<Uint8Array>({start(c){c.error(new Error('synthetic-secret'));}})]) {
+    await assert.rejects(sellerTokenRequest('exchange',{...input,timeoutMs:100},async()=>new Response(stream),()=>10));
+  }
+});
+
+test('completed streams release their lock and late timed-out responses are cancelled', async () => {
+  const ok = new Response(JSON.stringify(response));
+  await sellerTokenRequest('exchange', {...input, timeoutMs:100}, async () => ok, () => 10);
+  assert.equal(ok.body?.locked, false);
+  let finishFetch!: (response: Response) => void; let cancelled=false;
+  const pending = new Promise<Response>(resolve => { finishFetch=resolve; });
+  const records: SellerLogRecord[]=[];
+  const observability=createSellerObservability({sink:r=>records.push(r)});
+  const call = sellerTokenRequest('exchange', {...input, timeoutMs:10, observability}, async () => pending, () => 10);
+  await assert.rejects(call);
+  const late = new ReadableStream<Uint8Array>({cancel(){cancelled=true;return Promise.reject(new Error('synthetic-cancel-error'));}});
+  finishFetch(new Response(late));
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(cancelled,true);
+  assert(!records.some(r=>r.stage==='exchange_response'));
+});

@@ -52,3 +52,7 @@ Diagnóstico local parcialmente implementado e testado sinteticamente; status HT
 ## Atualização 1B.15B.1C
 
 O travamento do cancelamento de resposta oversized foi corrigido e validado localmente. Contrato Seller de resposta/request_id, retenção real de logs, stack completo e auditoria remota permanecem não verificados. pgTAP isolado cobriu somente telemetria com bootstrap sintético. NO-GO deployment, OAuth Sandbox e produção permanece.
+
+## Atualização 1B.15B.1D
+
+ID de correlação público não é reutilizado; exchange local possui prazo/abort. Banco Seller sintético isolado passou 77 testes pgTAP e corridas selecionadas. Não comprova stack integral, Playwright nem configurações remotas. Seller Sandbox continua NO-GO; contrato request_id ainda não confirmado.

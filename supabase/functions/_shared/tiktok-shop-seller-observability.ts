@@ -140,10 +140,9 @@ export function createSellerPersistentTelemetrySink(input: {
   };
 }
 
-/** Accepts only a server-compatible opaque trace id; otherwise generates one. */
-export function sellerCorrelationId(request?: Request): string {
-  const supplied = request?.headers.get('x-correlation-id') ?? null;
-  return validCorrelationId(supplied) ? supplied.toLowerCase() : crypto.randomUUID().replaceAll('-', '');
+/** Public request headers are untrusted, even if they look like a valid ID. */
+export function sellerCorrelationId(_request?: Request): string {
+  return crypto.randomUUID().replaceAll('-', '');
 }
 
 /** Never returns raw provider/database messages, codes, tokens, URLs or identifiers. */
@@ -170,6 +169,7 @@ export type SellerObservability = {
 
 export function createSellerObservability(input: {
   request?: Request;
+  /** Trusted in-process propagation only; never set from a public header. */
   correlationId?: string;
   metrics?: SellerMetrics;
   sink?: (record: SellerLogRecord) => void;

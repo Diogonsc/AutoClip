@@ -40,3 +40,7 @@ NO-GO remoto mantido. Diagnóstico local parcial: sem request_id/código do prov
 ## Atualização 1B.15B.1C
 
 Regressão local parcial e correção de cancelamento concluídas; contrato Seller, retenção remota de logs, RLS geral e infraestrutura seguem pendentes. Não atribuir GO de Sandbox a resultados de mocks/stack mínimo.
+
+## Atualização 1B.15B.1D
+
+Regressão Seller parcial com banco sintético sem rede e correções de diagnóstico locais. pgTAP geral, Playwright, contrato de token Seller e auditoria remota bloqueiam conclusão integral e deployment. Sem GO operacional.
