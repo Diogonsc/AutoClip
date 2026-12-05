@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   SELLER_OAUTH_UI_ENABLED,
   SellerOAuthConnectButton,
@@ -22,5 +22,18 @@ describe("SellerOAuthConnectButton", () => {
       .toBe(false);
     expect(isAllowedSellerAuthorizationUrl("javascript:alert(1)"))
       .toBe(false);
+  });
+
+  it("recognizes only the configured workspace for a test", async () => {
+    vi.stubEnv("VITE_SELLER_TEST_WORKSPACE_ID", "00000000-0000-4000-8000-000000000001");
+    vi.resetModules();
+    try {
+      const { isSellerTestWorkspace } = await import("./SellerOAuthConnectButton");
+      expect(isSellerTestWorkspace("00000000-0000-4000-8000-000000000001")).toBe(true);
+      expect(isSellerTestWorkspace("00000000-0000-4000-8000-000000000002")).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 });

@@ -7,10 +7,12 @@ import { isTikTokShopEnabled } from '../_shared/tiktok-shop-availability.ts';
 import { createSellerOAuthPersistence, type SellerOAuthRpcClient } from '../_shared/tiktok-shop-seller-persistence.ts';
 import { handleSellerOAuthStart } from '../_shared/tiktok-shop-seller-start-handler.ts';
 import { createSellerObservability, createSellerPersistentTelemetrySink, sellerOperationHeaders } from '../_shared/tiktok-shop-seller-observability.ts';
+import { sellerTestScope } from '../_shared/tiktok-shop-seller-test-scope.ts';
 
 declare const Deno: { serve(handler: (req: Request) => Response | Promise<Response>): unknown };
 
 Deno.serve(async (req) => {
+  const testScope = sellerTestScope({ workspaceId: envOptional('TIKTOK_SHOP_SELLER_TEST_WORKSPACE_ID'), userId: envOptional('TIKTOK_SHOP_SELLER_TEST_USER_ID'), startsAt: envOptional('TIKTOK_SHOP_SELLER_TEST_STARTS_AT'), expiresAt: envOptional('TIKTOK_SHOP_SELLER_TEST_EXPIRES_AT') });
   const observedAt = Date.now();
   const observability = createSellerObservability({
     request: req,
@@ -21,17 +23,22 @@ Deno.serve(async (req) => {
       client: { rpc: <T>(name: string, args: Record<string, unknown>) => serviceClient().rpc(name, args) as unknown as Promise<{ data: T | null; error: unknown | null }> },
     }),
   });
-  const headers = corsHeaders(req.headers.get('origin'), parseOrigins(envOptional('WEB_URL')));
+  // This exact loopback origin is accepted only during the scoped test window;
+  // arbitrary websites never receive CORS access to the OAuth start endpoint.
+  const origins = parseOrigins(envOptional('WEB_URL'));
+  if (testScope) origins.push('http://127.0.0.1:5179');
+  const headers = corsHeaders(req.headers.get('origin'), origins);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, ...sellerOperationHeaders(observability.correlationId) } });
   let response: Response;
   try {
     response = await handleSellerOAuthStart(req, {
-      enabled: isTikTokShopEnabled(),
+      enabled: isTikTokShopEnabled() || Boolean(testScope),
+      testWorkspaceId: isTikTokShopEnabled() ? undefined : testScope?.workspaceId,
       validateToken: async (token) => {
         // Verify expiry/signature before the user-scoped database RPC. The
         // returned identity is never accepted as workspace authority.
         const verified = await serviceClient().auth.getUser(token);
-        return !verified.error && Boolean(verified.data.user);
+        return !verified.error && Boolean(verified.data.user) && (isTikTokShopEnabled() || verified.data.user?.id.toLowerCase() === testScope?.userId);
       },
       persistenceForUser: (token) => {
         const userRpc: SellerOAuthRpcClient = {

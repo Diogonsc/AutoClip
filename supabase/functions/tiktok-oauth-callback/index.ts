@@ -13,10 +13,12 @@ import { routeSharedTikTokOAuthCallback, type SharedTikTokOAuthParams } from '..
 import { sellerOAuthCallbackResponse } from '../_shared/tiktok-shared-oauth-response.ts';
 import { classifySharedTikTokOAuthState, type SharedOAuthStateDatabase } from '../_shared/tiktok-shared-oauth-classifier.ts';
 import { classifySellerFailure, createSellerObservability, createSellerPersistentTelemetrySink, sellerOperationHeaders } from '../_shared/tiktok-shop-seller-observability.ts';
+import { sellerTestScope } from '../_shared/tiktok-shop-seller-test-scope.ts';
 
 declare const Deno: { serve(handler: (req: Request) => Response | Promise<Response>): unknown };
 
 Deno.serve(async (req) => {
+  const testScope = sellerTestScope({ workspaceId: envOptional('TIKTOK_SHOP_SELLER_TEST_WORKSPACE_ID'), userId: envOptional('TIKTOK_SHOP_SELLER_TEST_USER_ID'), startsAt: envOptional('TIKTOK_SHOP_SELLER_TEST_STARTS_AT'), expiresAt: envOptional('TIKTOK_SHOP_SELLER_TEST_EXPIRES_AT') });
   const observedAt = Date.now();
   const observability = createSellerObservability({
     request: req,
@@ -74,7 +76,7 @@ Deno.serve(async (req) => {
 
     // Keep the already-published Content Posting callback independent from
     // Seller schema/secrets while Shop remains fail-closed.
-    if (!isTikTokShopEnabled()) return await handleCallback(req, contentDependencies);
+    if (!isTikTokShopEnabled() && !testScope) return await handleCallback(req, contentDependencies);
 
     // The service-role client is confined to this backend adapter. It checks
     // both active state stores before either flow can consume a state.
@@ -89,13 +91,14 @@ Deno.serve(async (req) => {
         return { found: Boolean(result.data), failed: Boolean(result.error) };
       },
       async sellerState(stateHash) {
-        const result = await c.sb
+        let query = c.sb
           .from('seller_oauth_states')
           .select('id')
           .eq('state_hash', stateHash)
           .eq('status', 'PENDING')
-          .gt('expires_at', new Date().toISOString())
-          .maybeSingle();
+          .gt('expires_at', new Date().toISOString());
+        if (!isTikTokShopEnabled() && testScope) query = query.eq('workspace_id', testScope.workspaceId).eq('initiated_by', testScope.userId);
+        const result = await query.maybeSingle();
         return { found: Boolean(result.data), failed: Boolean(result.error) };
       },
     };

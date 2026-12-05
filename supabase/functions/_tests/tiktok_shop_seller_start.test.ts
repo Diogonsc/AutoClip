@@ -111,3 +111,11 @@ test('Seller start remains completely unavailable while the feature is disabled'
   assert.equal(validated.length, 0);
   assert.equal(store.created.length, 0);
 });
+
+test('a temporary Seller test scope denies other workspaces before creating state', async () => {
+  const store = new Store();
+  const { dependencies: d } = dependencies(store);
+  assert.equal((await handleSellerOAuthStart(request({ workspace_id: workspaceB }), { ...d, testWorkspaceId: workspaceA })).status, 404);
+  assert.equal(store.created.length, 0);
+  assert.equal((await handleSellerOAuthStart(request({ workspace_id: workspaceA }), { ...d, testWorkspaceId: workspaceA })).status, 200);
+});
