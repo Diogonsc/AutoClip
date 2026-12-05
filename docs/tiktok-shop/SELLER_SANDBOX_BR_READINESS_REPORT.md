@@ -56,3 +56,7 @@ O travamento do cancelamento de resposta oversized foi corrigido e validado loca
 ## Atualização 1B.15B.1D
 
 ID de correlação público não é reutilizado; exchange local possui prazo/abort. Banco Seller sintético isolado passou 77 testes pgTAP e corridas selecionadas. Não comprova stack integral, Playwright nem configurações remotas. Seller Sandbox continua NO-GO; contrato request_id ainda não confirmado.
+
+## Atualização 1B.15B.1E
+
+Concorrência de Start entre workspaces e isolamento Seller verificados em banco parcial sem rede; pgTAP geral e Playwright não executados. Stack completo, contrato Seller e auditoria remota seguem incompletos; NO-GO Sandbox/deploy permanece.

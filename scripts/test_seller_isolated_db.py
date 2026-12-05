@@ -2,7 +2,7 @@
 
 Not a full Supabase stack: auth.users/auth.uid/auth.role are synthetic. Run from repo root.
 """
-import subprocess,uuid,time,pathlib,re,sys,json
+import subprocess,uuid,time,pathlib,re,sys,json,concurrent.futures
 n='autoclip-seller-1d-'+uuid.uuid4().hex[:12]
 created=False
 def run(cmd,**kw):return subprocess.run(cmd,capture_output=True,text=True,timeout=kw.pop('timeout',30),**kw)
@@ -35,6 +35,56 @@ try:
  for f in sorted(pathlib.Path('supabase/tests/database').glob('2[012]_seller*.test.sql'))+list(pathlib.Path('supabase/tests/database').glob('19_seller*.test.sql')):
   q=sql('set search_path=public,extensions;\n'+f.read_text());oks=len(re.findall(r'^ok \d+',q.stdout,re.M));bad=len(re.findall(r'^not ok \d+',q.stdout,re.M));print('pgTAP',f.name,'pass',oks,'fail',bad,'exit',q.returncode,flush=True)
   if q.returncode or bad or not re.search(r'^1\.\.'+str(oks)+r'$',q.stdout,re.M): raise RuntimeError('pgTAP failure: '+q.stderr[-900:]+' '+q.stdout[-700:])
+ # Hold the actual workspace-A Start transaction open until workspace-B succeeds
+ # and a competing workspace-A session is proven blocked. Synchronize via
+ # pg_locks; the bounded sleep holds the transaction but does not prove readiness.
+ fixture="""insert into auth.users(id,instance_id,aud,role,email) values
+ ('93000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','tenant-a@test.invalid'),
+ ('93000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','tenant-b@test.invalid');"""
+ q=sql(fixture)
+ if q.returncode: raise RuntimeError('multi-tenant fixture failed '+q.stderr[-500:])
+ q=sql("select owner_user_id||'|'||id from public.workspaces where owner_user_id in ('93000000-0000-0000-0000-000000000001','93000000-0000-0000-0000-000000000002') order by owner_user_id;")
+ ws=dict(line.split('|') for line in q.stdout.splitlines() if '|' in line)
+ a='93000000-0000-0000-0000-000000000001';b='93000000-0000-0000-0000-000000000002'
+ if q.returncode or a not in ws or b not in ws: raise RuntimeError('workspace identities missing')
+ q=sql("insert into public.workspace_members(workspace_id,user_id,role) values ('"+ws[b]+"','"+a+"','EDITOR');")
+ if q.returncode:raise RuntimeError('cross-workspace member fixture failed')
+ a_sql="begin; set local application_name='seller_e2e_holder'; set local role authenticated; select set_config('request.jwt.claims','{\"sub\":\""+a+"\",\"role\":\"authenticated\"}',true); select public.create_seller_oauth_state('"+ws[a]+"',repeat('1',64)); select pg_sleep(8); commit;"
+ def holder_lock():
+  return sql("select count(*) from pg_locks l join pg_stat_activity s on s.pid=l.pid where s.application_name='seller_e2e_holder' and l.locktype='advisory' and l.granted;")
+ def make_state(user,workspace,digit):
+  return sql("begin; set local lock_timeout='500ms'; set local role authenticated; select set_config('request.jwt.claims','{\"sub\":\""+user+"\",\"role\":\"authenticated\"}',true); select public.create_seller_oauth_state('"+workspace+"',repeat('"+digit+"',64)); commit;")
+ with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+  holder=pool.submit(sql,a_sql)
+  deadline=time.monotonic()+12
+  while time.monotonic()<deadline:
+   locks=holder_lock()
+   if locks.returncode==0 and locks.stdout.strip().isdigit() and int(locks.stdout.strip())>0:break
+   if holder.done():raise RuntimeError('holder terminated before acquiring lock')
+   time.sleep(.05)
+  else:raise RuntimeError('session A advisory lock not observed')
+  other=make_state(a,ws[b],'2')
+  locks=holder_lock()
+  if locks.returncode or not locks.stdout.strip().isdigit() or int(locks.stdout.strip())<1:raise RuntimeError('holder not locked after workspace B completed')
+  same=make_state(a,ws[a],'3')
+  if other.returncode or same.returncode==0 or 'lock timeout' not in same.stderr: raise RuntimeError('workspace lock isolation failed: '+other.stderr[-300:]+' '+same.stderr[-300:])
+  print('Workspace concurrency: A lock held; B committed; same A blocked (lock_timeout); advisory lock verified',flush=True)
+  if holder.result(timeout=15).returncode:raise RuntimeError('holder session failed')
+ same_after=make_state(a,ws[a],'3')
+ if same_after.returncode==0 or 'seller authorization already pending' not in same_after.stderr:raise RuntimeError('same-workspace serialization invariant failed')
+ print('Same workspace after commit: duplicate rejected',flush=True)
+ q=sql("delete from public.workspace_members where workspace_id='"+ws[b]+"' and user_id='"+a+"';")
+ if q.returncode:raise RuntimeError('cross-workspace member fixture cleanup failed')
+ # Each identity can read its own Seller connection but not the other tenant.
+ q=sql("insert into public.seller_connections(id,workspace_id,seller_open_id,user_type) values ('93000000-0000-0000-0000-000000000011','"+ws[a]+"','tenant-a',0),('93000000-0000-0000-0000-000000000012','"+ws[b]+"','tenant-b',0);")
+ if q.returncode:raise RuntimeError('tenant connection setup failed '+q.stderr[-500:])
+ q=sql("begin; set local role authenticated; select set_config('request.jwt.claims','{\"sub\":\""+a+"\",\"role\":\"authenticated\"}',true); select count(*) from public.seller_connections where workspace_id='"+ws[a]+"'; select count(*) from public.seller_connections where workspace_id='"+ws[b]+"'; rollback;")
+ counts=[v for v in q.stdout.splitlines() if v in ('0','1')]
+ if q.returncode or counts!=['1','0']: raise RuntimeError('cross-tenant RLS check failed')
+ q=sql("begin; set local role authenticated; select set_config('request.jwt.claims','{\"sub\":\""+b+"\",\"role\":\"authenticated\"}',true); select count(*) from public.seller_connections where workspace_id='"+ws[b]+"'; select count(*) from public.seller_connections where workspace_id='"+ws[a]+"'; rollback;")
+ counts=[v for v in q.stdout.splitlines() if v in ('0','1')]
+ if q.returncode or counts!=['1','0']: raise RuntimeError('reverse cross-tenant RLS check failed')
+ print('Workspace Seller RLS: A and B each see own=1 other=0',flush=True)
  for script in ['scripts/test_seller_oauth_start_concurrency.sh','scripts/test_seller_key_rotation_concurrency.sh']:
   q=run(['docker','exec','-e','AUTOCLIP_LOCAL_DB_URL=postgresql://supabase_admin@/postgres?host=/var/run/postgresql',n,'bash','/workspace/'+script],timeout=25)
   print('Concurrency',script,'exit',q.returncode, q.stdout.strip(),q.stderr[-500:].strip(),flush=True)

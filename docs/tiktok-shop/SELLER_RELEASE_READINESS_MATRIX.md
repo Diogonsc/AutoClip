@@ -44,3 +44,7 @@ Regressão local parcial e correção de cancelamento concluídas; contrato Sell
 ## Atualização 1B.15B.1D
 
 Regressão Seller parcial com banco sintético sem rede e correções de diagnóstico locais. pgTAP geral, Playwright, contrato de token Seller e auditoria remota bloqueiam conclusão integral e deployment. Sem GO operacional.
+
+## Atualização 1B.15B.1E
+
+NO-GO remoto e regressão integral parcial. O teste multi-workspace Seller passou em banco sintético; não substitui pgTAP geral nem Playwright. `SELLER_FULL_ISOLATION_CLOSURE_REPORT.md` registra dependências de Auth/Storage e isolamento.

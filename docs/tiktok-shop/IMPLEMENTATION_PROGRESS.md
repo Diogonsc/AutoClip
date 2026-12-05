@@ -349,3 +349,7 @@ Corrigido bloqueio comprovado no cancelamento de resposta oversized. Testes em D
 ## Fase 1B.15B.1D — regressão isolada parcial
 
 Header público não determina correlation ID; troca Seller tem prazo e abort best-effort. pgTAP Seller 77/77 e concorrência state, refresh/CAS, rotação e telemetria passaram em banco sintético `--network none`, com apenas duas migrations base e dez Seller. Bun 186/186, Node 19/19, Vitest 57/57, Deno check e build/typecheck passaram sem rede. pgTAP geral, locking cross-workspace e Playwright não foram executados; contrato Seller e auditoria remota permanecem pendentes. Ver `SELLER_ISOLATED_REGRESSION_REPORT.md`. NO-GO Sandbox/produção.
+
+## Fase 1B.15B.1E — regressão parcial e locking entre workspaces
+
+Banco sintético sem rede: Seller pgTAP 77/77 e concorrência A/B com `pg_locks`, bloqueio no mesmo workspace e RLS bidirecional passaram. Canário interno comunicou entre containers sem rota padrão; runner E2E real usa bridge e host, portanto Playwright não executado. Das 44 migrations rastreadas, 12 aplicadas no banco parcial; 20261104000003 fora da branch não foi copiada nem executada. Bun 186/186, Node 19/19, Vitest 57/57 e Deno/build/typecheck passaram em rede none. Fase permanece parcial; Sandbox e produção NO-GO.

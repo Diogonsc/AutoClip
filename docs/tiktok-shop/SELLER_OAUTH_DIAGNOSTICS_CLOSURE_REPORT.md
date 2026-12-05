@@ -63,3 +63,7 @@ Sequência e aceite: 01 Git/contexto (concluído); 02 stream (testes sintéticos
 Headers externos não determinam mais o correlation ID; IDs internos são gerados aleatoriamente. Token exchange ganhou prazo de 10 segundos, abort e limpeza best-effort, sem retry. Em PostgreSQL rede none com bootstrap sintético, pgTAP Seller 77/77 e corridas de state/refresh/rotação/telemetria passaram; não equivalem ao stack completo. Bun 186/186, Node 19/19, Vitest 57/57, Deno check, typecheck e build passaram com rede none. pgTAP geral, locking entre workspaces e Playwright permanecem pendentes. Ver `SELLER_ISOLATED_REGRESSION_REPORT.md`.
 
 Estado das tasks 1B.15B.1D: 01–03 concluídas localmente; 04 parcial (banco isolado, não stack completo); 05 parcial (77 Seller, não pgTAP geral); 06 parcial (corridas testadas, locking cross-workspace não comprovado); 07 bloqueada (Playwright); 08 parcial; 09 concluída para documentação. A fase segue PARCIAL.
+
+## Atualização 1B.15B.1E
+
+Em banco Seller sintético, pg_locks confirmou lock do workspace A enquanto B completou; concorrente A bloqueou e foi rejeitada após commit. RLS Seller confirmou próprio/outro em ambos sentidos. pgTAP geral, stack completo e Playwright permanecem bloqueados. Ver `SELLER_FULL_ISOLATION_CLOSURE_REPORT.md`.
