@@ -23,7 +23,11 @@ Deno.serve(async (req) => {
       client: { rpc: <T>(name: string, args: Record<string, unknown>) => serviceClient().rpc(name, args) as unknown as Promise<{ data: T | null; error: unknown | null }> },
     }),
   });
-  const headers = corsHeaders(req.headers.get('origin'), parseOrigins(envOptional('WEB_URL')));
+  // This exact loopback origin is accepted only during the scoped test window;
+  // arbitrary websites never receive CORS access to the OAuth start endpoint.
+  const origins = parseOrigins(envOptional('WEB_URL'));
+  if (testScope) origins.push('http://127.0.0.1:5179');
+  const headers = corsHeaders(req.headers.get('origin'), origins);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, ...sellerOperationHeaders(observability.correlationId) } });
   let response: Response;
   try {
