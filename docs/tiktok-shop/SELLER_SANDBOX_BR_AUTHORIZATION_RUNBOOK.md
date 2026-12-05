@@ -31,3 +31,7 @@
 | ausência de authorization record após tentativa | parar e escalar suporte com evidências sanitizadas, sem inferir a causa |
 
 Sucesso exige todos os portões, autorização explícita, callback único, validações de tipo/escopos/expiração/loja/workspace, persistência segura e evidência sanitizada, mais verificação de regressão; não depende apenas de obter tokens. Rollback: desabilitar Seller conforme plano aprovado, restaurar deployment anterior validado e compatibilidade de schema/keys; migrations só são revertidas por procedimento previamente ensaiado e autorizado, sem presumir que restore/DDL seja reversível. Escalar incidentes antes de qualquer ação destrutiva.
+
+## Evidências adicionais 1B.15B.1A
+
+PITR do projeto candidato reportado false, backups null; não interpretar como restore comprovado. O index do callback remoto tem hash diferente do local: exigir reconciliação do artefato e regressão Creator antes de qualquer janela. Diagnóstico request_id depende de contrato oficial específico e plano em `SELLER_OAUTH_DIAGNOSTICS_IMPLEMENTATION_PLAN.md`. O ledger remoto atual e o conteúdo de `20261104000003` permanecem bloqueados.

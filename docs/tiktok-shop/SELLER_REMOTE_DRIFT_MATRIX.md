@@ -20,3 +20,9 @@ Fase 1B.15B.1, atualização 04/12/2026. VERIFIED significa evidência atual esp
 | Flags | padrões locais e controles em código | valores efetivos NOT VERIFIED | HIGH: exigir false comprovado por método que não exponha secrets |
 | RLS, grants, RPC, schema | migrations e evidências locais anteriores | catálogo atual BLOCKED | HIGH: sessão metadata-only em transação READ ONLY |
 | Vercel | rewrite versionado para projeto candidato | branch, SHA, configuração, preview e associação do runtime NOT VERIFIED | HIGH: metadados Vercel autorizados em leitura |
+
+## Atualização 1B.15B.1A
+
+- `20261104000003`: há arquivo **untracked** no worktree principal com SHA-256 `9145e1b3811233ba3bfcba0aacd8a60a23a29a10a3e4925d917fdef28cc60461`, sem commit correspondente encontrado nas refs Git locais. Envolve grace mínimo e claim de cleanup. Relatos históricos divergem conforme momento; ledger e conteúdo atuais permanecem bloqueados. Mesma versão não confirma mesmo SQL.
+- Callback: download direcionado do candidato retornou 12 dependências `_shared` idênticas localmente e `index.ts` com hash remoto `9f305d6c5badc95172460bf847de90e9d696334639210b0b880cd4a6077d79b2`, diferente do local. Não prova comportamento.
+- Backup candidato: lista retornada null e PITR false; não prova ausência de outros backups. Restore e política seguem desconhecidos.

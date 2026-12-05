@@ -9,3 +9,7 @@ Não confirmado: reparo ou reset do vínculo, intervenção interna, correção 
 ## Política TSP
 
 O proprietário relata comunicação oficial sobre TikTok Shop TSP Security and Data Protection Policy com vigência em 20/12/2026. Comunicação e texto integral não foram verificados independentemente. Fase futura **1B.16 — Auditoria de Conformidade com a TikTok Shop TSP Security and Data Protection Policy**: obter texto oficial integral, mapear requisito a controle/evidência, identificar lacunas e planejar adequações antes da liberação Seller. Não presumir requisitos nem alegar certificação de conformidade.
+
+## Continuação 1B.15B.1A
+
+Nenhuma nova mensagem foi enviada ao suporte. Na próxima comunicação autorizada, solicitar também o contrato específico de resposta da troca Seller BR (localização/formato e eventual ausência de request_id), sem enviar secrets, códigos, states ou URLs completas. A fase 1B.16 permanece pendente de obtenção da política oficial integral.

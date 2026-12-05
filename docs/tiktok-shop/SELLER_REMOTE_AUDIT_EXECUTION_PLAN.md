@@ -19,3 +19,9 @@ Escopo: somente metadados remotos em leitura; documentação local apenas neste 
 | 12 | Matriz e decisão, após 01–11 | risco, evidência, aceite e GO/NO-GO | matriz e decisões registradas; CONCLUÍDA |
 
 Operações permitidas: leitura de arquivos/Git, consultas autenticadas de metadados comprovadamente sem efeitos colaterais, comparação de versões e edição de documentos locais. Não usar dumps de ambiente, registros de negócio, códigos OAuth nem RPCs operacionais. Nenhuma operação de escrita remota está autorizada.
+
+## Continuação 1B.15B.1A — plano antes de consultas remotas
+
+Escopo e proibições anteriores permanecem. Sequência: 01 preservar Git/documentos; 02 identificar deployment Vercel; 03 correlacionar frontend/Supabase; 04 investigar ledger e origem da migration; 05 avaliar catálogos; 06 atualizar Functions; 07 avaliar configuração; 08 avaliar backup; 09 planejar diagnóstico; 10 atualizar documentação; 11 checklist do proprietário. Tasks 02–05 dependem de identidade e acessos comprovadamente seguros; 06–09 podem continuar independentemente dos bloqueios. Aceite de cada consulta: fonte identificada, acesso efetivamente read-only, nenhuma exposição de dados sensíveis; na ausência, BLOCKED. Riscos: alvo errado, operação auxiliar com escrita, vazamento de segredo e conclusões por evidência histórica. Aceite geral: controles com evidência atual ou bloqueio explícito, sem alterar ambiente remoto; não declarar fase integral enquanto houver bloqueios.
+
+Estado final: 01 CONCLUÍDA (commit local 04e525f); 02 BLOQUEADA; 03 PARCIAL; 04 PARCIAL/BLOQUEADA; 05 BLOQUEADA; 06 PARCIAL; 07 NÃO VERIFICADA; 08 PARCIAL; 09 CONCLUÍDA para planejamento; 10 CONCLUÍDA para documentação parcial; 11 CONCLUÍDA para checklist. A fase permanece PARCIAL. O worktree principal não foi alterado.

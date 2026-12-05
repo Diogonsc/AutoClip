@@ -127,3 +127,43 @@ Ver detalhes e limites em `SELLER_REMOTE_DRIFT_MATRIX.md`, `SELLER_SANDBOX_BR_RE
 | 12 | CONCLUÍDA para registro, com controles bloqueados | matriz de prontidão e drift; manter NO-GO |
 
 Testes nesta revisão: `git diff --check` passou; nenhuma suíte funcional executada porque não houve mudança de código e não se confirmou stack descartável desconectada. Evidências anteriores relatam Bun 175/175, pgTAP 351, Vitest 57/57 e Playwright 32/32, sem reexecução atual; não são provas de saúde remota. O worktree principal não foi modificado por esta auditoria. A recriação do worktree isolado usou `git worktree prune --expire now` apenas após dry-run identificar registro cujo diretório havia desaparecido e `git worktree add` na mesma branch. Nenhum push/merge/commit foi feito.
+
+## Continuação 1B.15B.1A — 04/12/2026
+
+**Resultado PARCIAL / NO-GO.** Commit inicial `3c9226a`, pai `60cb11a`. A diferença contém três documentos e um teste: `scripts/cloud-audit/readonly-audit.test.mjs` alterou a expectativa de 32 para 44 migrations; não houve alteração de código de produção nesse commit. As nove alterações de documentação anteriores foram revisadas e preservadas em `04e525f`. PR #19 segue aberto/draft com HEAD `3b6db35`. O worktree principal foi apenas consultado e preservado.
+
+### Vercel, banco e migrations
+
+Sem CLI Vercel instalada, vínculo `.vercel/project.json` ou ferramenta conectada disponível, não há acesso autenticado de metadados da conta/projeto/deployment. A associação frontend/Supabase permanece PARTIALLY VERIFIED e nenhuma escrita no candidato é recomendada. [Checklist do proprietário](SELLER_OWNER_READONLY_CHECKLIST.md) especifica dados sanitizados. Não foi feita consulta ao banco: identidade do alvo e credencial metadata-only não estão estabelecidas; evitou-se inicialização automática de role. Ledger atual e catálogos permanecem BLOCKED.
+
+Busca `git log --all --full-history -- 'supabase/migrations/20261104000003*'` não encontrou commits nas refs locais; não se demonstra renomeação ou remoção. Existe arquivo **não rastreado no worktree principal**, `20261104000003_enforce_media_cleanup_minimum_grace.sql`, SHA-256 `9145e1b3811233ba3bfcba0aacd8a60a23a29a10a3e4925d917fdef28cc60461`: atualiza grace mínimo 24h, adiciona constraint e redefine claim de cleanup. Não está na branch Seller e não foi alterado. Um documento local histórico (revisão 05/11) relata ledger remoto até 04000003; outro o relata pendente em momento não estabelecido. Não há corpo nem hash remoto e o ledger atual não foi consultado: igualdade da versão ou nome **não prova** igualdade de conteúdo. Não reconstruir nem aplicar por suposição. Dependências incluem workspace_settings, media_assets, publication_jobs e função de cleanup; comparar com schema-alvo antes de uma decisão futura.
+
+### Functions — metadados e comparação pontual
+
+`supabase functions list --project-ref <ref> -o json` retornou nove ACTIVE; `client-approval` v3 verify_jwt=true; demais v3 e callback v4 verify_jwt=false. Datas UTC: callback 2026-11-04 22:38:38; demais 2026-11-04 entre 20:58:27 e 20:58:59. As quatro Functions Seller locais não constam do inventário do projeto candidato.
+
+Leitura oficial pontual `supabase functions download tiktok-oauth-callback --project-ref <ref> --use-api` em diretório temporário descartável, sem invocação: 13 arquivos retornados; 12 `_shared` coincidem byte a byte com os respectivos arquivos locais; `tiktok-oauth-callback/index.ts` difere, SHA-256 remoto `9f305d6c5badc95172460bf847de90e9d696334639210b0b880cd4a6077d79b2`, sem versão exata encontrada no histórico Git local examinado. Apenas hash e igualdade foram examinados; fonte temporária foi removida e conteúdo não foi exibido. Isso não estabelece equivalência funcional, fail-closed, Seller/Creator ou CORS do código remoto; continua NOT VERIFIED. Diferença impede presumir que o callback compartilhado local já esteja publicado.
+
+### Backup e flags
+
+`supabase backups list --project-ref <ref> -o json` retornou `backups: null`, `physical_backup_data: {}`, `pitr_enabled: false`, `walg_enabled: true`, região us-east-1. É metadado do projeto candidato, não prova inexistência de todos os backups nem recuperação possível. Plano, frequência, retenção, último backup recuperável e restore testado continuam NOT VERIFIED. A documentação oficial explica que backups de banco não incluem objetos Storage; evidência de recuperação precisa cobrir dados e chaves separadamente.
+
+Nenhum valor de flag foi consultado. Nomes de secrets da revisão anterior são evidência histórica da lista Edge, não configuração de Vercel, runtime ou valor correto. Verificação de false continua NOT VERIFIED.
+
+### Execução resumida
+
+| Task | Estado | Evidência/comando e pendência |
+|---|---|---|
+| 01 | CONCLUÍDA | `git show`, `git diff --check`, revisão dos nove documentos, commit local `04e525f`; HEAD/PR atualizados |
+| 02 | BLOCKED | ausência de integração/CLI autenticada Vercel; dashboard no checklist |
+| 03 | PARTIALLY VERIFIED | rewrite local e projeto candidato; deployment/runtime não correlacionados |
+| 04 | BLOCKED/PARCIAL | `git log --all`, arquivo não rastreado e relatos históricos; ledger atual e conteúdo remoto pendentes |
+| 05 | BLOCKED | sem acesso PostgreSQL comprovadamente seguro; sem SQL remoto |
+| 06 | PARTIALLY VERIFIED | inventário e download pontual com hash; comportamento e equivalência funcional pendentes |
+| 07 | NOT VERIFIED | nomes históricos, sem valores, ambientes ou runtime confirmados |
+| 08 | PARTIALLY VERIFIED | `backups list`: PITR falso e lista null; plano e restore não verificados |
+| 09 | CONCLUÍDA para planejamento | plano local, contrato exato do endpoint Seller ainda pendente |
+| 10 | CONCLUÍDA para documentação parcial | matriz, runbooks e evidências atualizados; controles bloqueados não resolvidos |
+| 11 | CONCLUÍDA para checklist | solicitações agrupadas, sem credenciais no chat |
+
+Testes: inspeção estática, comparação SHA-256, leitura de metadados, `git diff --check` e revisão de secrets; nenhuma suíte funcional/SQL/OAuth remoto. As flags não foram alteradas. Sem deploy, push, merge, DDL, DML, mudanças de configuração, backup ou restore.

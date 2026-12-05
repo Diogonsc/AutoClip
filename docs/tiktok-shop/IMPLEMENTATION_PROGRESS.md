@@ -333,3 +333,7 @@
 ## Atualização 04/12/2026 — Fase 1B.15B.1
 
 Auditoria somente leitura retomada; continua **PARCIAL / NO-GO**. O worktree ausente foi reconstituído a partir da branch local `3c9226a`. PR #19 aberto e draft no commit `3b6db35`; sete commits locais à frente. A identificação Supabase via rewrite e CLI é apenas associação candidata, não prova da configuração runtime da Vercel. Functions Seller ausentes no inventário atual do candidato; ledger atual, catálogo, valores de flags, backups e deployment Vercel não verificados. Telemetria local não demonstra captura de request_id TikTok. Resposta informada pelo proprietário, runbook futuro e riscos estão nos documentos da auditoria. Fase 1B.16 de análise da política TSP foi registrada; texto oficial e conformidade não verificados. Nenhuma mudança remota ou OAuth foi executado.
+
+## Continuação 1B.15B.1A
+
+Auditoria PARCIAL / NO-GO. Commit local `04e525f` preservou os nove documentos. Metadados do projeto candidato: PITR false e lista de backups null; recuperação não comprovada. Download pontual do callback: index difere do local, 12 dependências retornadas idênticas. Arquivo `20261104000003` não rastreado encontrado no worktree principal; igualdade com conteúdo remoto não comprovada. Vercel, ledger e catálogos permanecem bloqueados. Plano futuro de observabilidade e checklist do proprietário criados; não iniciar 1B.15B.1B sem aprovação explícita. Nenhuma alteração remota.

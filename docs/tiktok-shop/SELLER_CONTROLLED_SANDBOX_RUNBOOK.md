@@ -51,3 +51,7 @@ acesso cross-workspace, falha de backup ou métrica/alerta indisponível.
 ## Atualização 04/12/2026
 
 Este runbook não autoriza execução. Antes de qualquer tentativa, observar `SELLER_SANDBOX_BR_AUTHORIZATION_RUNBOOK.md`, especialmente confirmação TikTok, reconciliação do alvo, lacuna de request_id e aprovação explícita do proprietário; primeira chamada API de leitura requer autorização específica. Flags remotas atuais não verificadas.
+
+## Continuação 1B.15B.1A
+
+Antes de propor janela, comparar callback publicado/local, estabelecer recuperação independente e reconciliar migration `20261104000003`; a consulta de backups do candidato retornou PITR false e lista null. Consultar `SELLER_OWNER_READONLY_CHECKLIST.md` e o plano de diagnóstico. Nenhuma ação de execução está autorizada.
