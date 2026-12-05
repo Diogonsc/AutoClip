@@ -244,7 +244,7 @@ export default function MediaPage() {
       />
 
       <Notice tone="neutral">
-        Imagens JPEG, PNG e WebP (até 20 MB) e vídeos MP4 H.264 (até 50 MB) passam por validação binária no servidor antes do agendamento. MOV, WebM e outros codecs não são aceitos nesta versão.
+        Imagens JPEG, PNG e WebP (até 20 MB) e vídeos MP4 H.264 (até 50 MB) passam por validação no servidor. Para publicar fotos no TikTok, use JPEG ou WebP; PNG pode ficar na biblioteca, mas não é aceito para publicação. MOV, WebM e outros codecs não são aceitos nesta versão.
       </Notice>
       <Notice tone="info">
         Armazenamento atual: <strong>{formatBytes(storedBytes)}</strong>. {deletedCount > 0 ? `${deletedCount} arquivo(s) foram removidos do Storage e permanecem no histórico.` : "Arquivos removidos automaticamente continuam visíveis no histórico."}

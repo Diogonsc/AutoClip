@@ -111,7 +111,7 @@ export default function PublicationForm({
     m.mime_type.startsWith("video/"),
   );
   const readyPhotos = readyMedia.filter((m) =>
-    m.mime_type.startsWith("image/"),
+    ["image/jpeg", "image/webp"].includes(m.mime_type),
   );
   const selectedPhotos = photoIds
     .map((id) => readyPhotos.find((m) => m.id === id))
@@ -454,7 +454,7 @@ export default function PublicationForm({
           ) : (
             <Field
               label="Imagens do carrossel"
-              hint={`Escolha 1 a 35 imagens; ordem selecionada: ${photoIds.length}. Publicação de fotos requer modo direto.`}
+              hint={`Escolha 1 a 35 imagens JPEG ou WebP; ordem selecionada: ${photoIds.length}. PNG não é aceito pelo TikTok. Fotos requerem modo direto.`}
             >
               <div className="max-h-44 overflow-auto rounded-md border p-2 grid gap-2">
                 {readyPhotos.map((m) => (
@@ -477,7 +477,7 @@ export default function PublicationForm({
                 ))}
                 {readyPhotos.length === 0 && (
                   <span className="text-sm text-muted-foreground">
-                    Envie fotos na Biblioteca de mídia primeiro.
+                    Envie imagens JPEG ou WebP na Biblioteca de mídia primeiro.
                   </span>
                 )}
               </div>

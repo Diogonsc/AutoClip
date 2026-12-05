@@ -90,6 +90,27 @@ test('DIRECT PHOTO: cria publicação de carrossel e grava publish_id antes da c
   assert.ok(db.events.some((event) => event.type === 'PHOTO_SUBMITTED'));
 });
 
+test('PHOTO: PNG validado é bloqueado antes de chamar o TikTok', async () => {
+  const clock = mkClock();
+  const db = new FakeDb(clock, {
+    job: { ...DIRECT_JOB, post_type: 'PHOTO', media_asset_ids: ['media-1'], allow_duet: null, allow_stitch: null },
+    media: { mime_type: 'image/png', storage_key: 'ws-1/media-1/original.png', file_size_bytes: 1024, duration_seconds: null, width: 720, height: 1280 },
+    settings: { publish_mode: 'DIRECT' },
+  });
+  const tk = mkTikTok();
+  await processPublish(await claim(db), mkDeps(db, tk, clock));
+  assert.equal(db.last().errorCode, 'PHOTO_FORMAT_UNSUPPORTED');
+  assert.ok(!tk.calls.includes('photo_init'));
+});
+
+test('PHOTO: erro remoto de formato recomenda imagem, não vídeo', async () => {
+  const clock = mkClock();
+  const db = new FakeDb(clock, { job: { post_type: 'PHOTO', status: 'PROCESSING', remote_publish_id: 'p1' } });
+  const tk = mkTikTok({ fetchPublishStatus: () => Promise.resolve({ status: 'FAILED', failReason: 'file_format_check_failed', publicPostIds: [] }) });
+  await pollJob(db.job, mkDeps(db, tk, clock));
+  assert.match(db.last().errorMessage ?? '', /JPEG ou WebP/);
+});
+
 test('SHOP: encaminha ao pipeline interno somente o job autorizado, nunca a storage_key', async () => {
   const clock = mkClock();
   const db = new FakeDb(clock, { job: { shop_product_id: 'product-1', shop_anchor_title: 'Produto' } });
