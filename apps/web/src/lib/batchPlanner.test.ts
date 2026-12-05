@@ -14,6 +14,11 @@ const media = [
 const base = { startsAt: "2099-01-02T10:00", timezone: "UTC", intervalMinutes: 10, maxPerChannelPerDay: 15, allowedWeekdays: [0,1,2,3,4,5,6], caption: "ok", musicRightsConfirmed: true };
 
 describe("batch planner", () => {
+  it("bloqueia PNG para fotos mesmo quando a biblioteca validou o arquivo", () => {
+    const images = [{ id: "p1", status: "READY", validation_status: "VALIDATED", mime_type: "image/png" }] as MediaAsset[];
+    const plan = buildBatchPlan({ ...base, channelIds: ["c1"], mediaIds: ["p1"], carouselAssetIds: ["p1"], postType: "PHOTO", strategy: "ALL_TO_ALL" }, channels, images);
+    expect(plan[0].errors.some((message) => message.includes("JPEG ou WebP"))).toBe(true);
+  });
   it("calcula todos para todas de forma determinística", () => {
     const plan = buildBatchPlan({ ...base, channelIds: ["c1", "c2", "c1"], mediaIds: ["m1", "m2"], strategy: "ALL_TO_ALL" }, channels, media);
     expect(plan).toHaveLength(4);

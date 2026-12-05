@@ -90,7 +90,7 @@ export function buildBatchPlan(
     const asset = media.find((value) => value.id === mediaId);
     if (!channel || channel.connection_status !== "CONNECTED") errors.push("Conta desconectada ou indisponível.");
     if (!asset || asset.status !== "READY" || asset.validation_status !== "VALIDATED" || (itemType === "PHOTO" ? !asset.mime_type?.startsWith("image/") : !asset.mime_type?.startsWith("video/"))) errors.push("Mídia indisponível ou não validada pelo servidor para agendamento.");
-    if (itemType === "PHOTO" && (itemMediaIds.length < 1 || itemMediaIds.length > 35 || itemMediaIds.some((id) => { const value = media.find((asset) => asset.id === id); return !value || value.status !== "READY" || value.validation_status !== "VALIDATED" || !value.mime_type.startsWith("image/"); }))) errors.push("Carrossel contém imagens indisponíveis ou não validadas; revise o item.");
+    if (itemType === "PHOTO" && (itemMediaIds.length < 1 || itemMediaIds.length > 35 || itemMediaIds.some((id) => { const value = media.find((asset) => asset.id === id); return !value || value.status !== "READY" || value.validation_status !== "VALIDATED" || !["image/jpeg", "image/webp"].includes(value.mime_type); }))) errors.push("Carrossel exige imagens JPEG ou WebP disponíveis e validadas; PNG não é aceito pelo TikTok.");
     const privacyLevel = pair.privacyLevel ?? null;
     const allowComment = pair.allowComment ?? (input.publishMode === "DIRECT" ? false : null);
     const allowDuet = itemType === "VIDEO" ? (pair.allowDuet ?? (input.publishMode === "DIRECT" ? false : null)) : null;

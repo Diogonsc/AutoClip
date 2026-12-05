@@ -97,7 +97,7 @@ export default function BatchScheduler({ onClose, initialItems, initialStrategy 
     onSuccess: async (data) => { setResult(`${data.item_count} publicação(ões) confirmada(s) no lote ${data.batch_id.slice(0, 8)}.`); await qc.invalidateQueries({ queryKey: ["jobs", ws.id] }); },
   });
   const readyChannels = (channels.data ?? []).filter((channel) => channel.connection_status === "CONNECTED");
-  const readyMedia = (media.data ?? []).filter((asset) => asset.status === "READY" && asset.validation_status === "VALIDATED" && asset.mime_type.startsWith(postType === "PHOTO" ? "image/" : "video/"));
+  const readyMedia = (media.data ?? []).filter((asset) => asset.status === "READY" && asset.validation_status === "VALIDATED" && (postType === "PHOTO" ? ["image/jpeg", "image/webp"].includes(asset.mime_type) : asset.mime_type.startsWith("video/")));
   const total = batchStrategyCount(strategy, channelIds.length, mediaIds.length);
   return <Modal title="Agendamento em lote" onClose={onClose} wide>
     <div className="mb-4 flex flex-wrap gap-2 text-sm">{[1,2,3,4].map((value) => <Badge key={value} tone={step === value ? "info" : "neutral"}>Etapa {value}</Badge>)}</div>

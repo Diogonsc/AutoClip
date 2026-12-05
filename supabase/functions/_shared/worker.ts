@@ -302,6 +302,10 @@ export async function processPublish(job: Job, d: WorkerDeps): Promise<void> {
       await fin({ status: 'FAILED', errorCode: 'PHOTO_VALIDATION_ATTESTATION_INVALID', errorMessage: 'Uma imagem não possui atestado binário compatível; publicação bloqueada.', result: 'FAILED' });
       return;
     }
+    if (postType === 'PHOTO' && mediaList.some((m) => !['image/jpeg', 'image/webp'].includes(m.mime_type))) {
+      await fin({ status: 'FAILED', errorCode: 'PHOTO_FORMAT_UNSUPPORTED', errorMessage: 'O TikTok aceita fotos JPEG ou WebP. Converta a imagem PNG antes de agendar.', result: 'FAILED' });
+      return;
+    }
     const media = mediaList[0];
     for (const asset of mediaList) {
       const bytes = await d.storage.download(asset.storage_key);
@@ -578,7 +582,7 @@ export async function pollJob(job: Job, d: WorkerDeps): Promise<void> {
 
       case 'FAILED': {
         const map = mapFailReason(st.failReason);
-        const message = failReasonMessage(st.failReason);
+        const message = failReasonMessage(st.failReason, job.post_type);
         if (map.channelStatus) {
           await d.db.setChannelStatus(channel.id, map.channelStatus, st.failReason, message);
         }

@@ -137,6 +137,8 @@ const FAIL_MESSAGES: Record<string, string> = {
   spam_risk: 'O TikTok recusou a publicação por risco de spam. Ação: revise a frequência, o conteúdo e tente novamente mais tarde.',
 };
 
-export function failReasonMessage(reason: string | null): string {
+export function failReasonMessage(reason: string | null, postType?: string): string {
+  if (postType === 'PHOTO' && reason === 'file_format_check_failed') return 'O TikTok rejeitou o formato da foto. Use JPEG ou WebP e tente novamente.';
+  if (postType === 'PHOTO' && reason === 'picture_size_check_failed') return 'O TikTok rejeitou as dimensões da foto. Revise a resolução antes de tentar novamente.';
   return (reason && FAIL_MESSAGES[reason]) || `O TikTok informou falha no processamento${reason ? ` (${reason})` : ''}. Ação: abra os detalhes do erro, revise mídia e permissões e tente novamente apenas depois de corrigir a causa.`;
 }
