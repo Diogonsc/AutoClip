@@ -20,6 +20,7 @@ import {
   declarationKind,
   durationProblem,
   privacyOptionsFor,
+  retainPrivacyChoice,
   validateCompliance,
 } from "../lib/tiktokCompliance";
 import PublicationPreview from "./PublicationPreview";
@@ -179,17 +180,7 @@ export default function PublicationForm({
         },
       );
       setFreshInfo(r.creator_info);
-      if (
-        !audited &&
-        r.creator_info.privacy_level_options.includes("SELF_ONLY")
-      ) {
-        setPrivacy("SELF_ONLY");
-      } else if (
-        privacy &&
-        !r.creator_info.privacy_level_options.includes(privacy)
-      ) {
-        setPrivacy("");
-      }
+      setPrivacy((current) => retainPrivacyChoice(current, r.creator_info, audited));
     },
   });
 
@@ -436,6 +427,10 @@ export default function PublicationForm({
                   (prev !== undefined && caption === buildDefaultCaption(prev));
                 if (!job && next && untouched)
                   setCaption(buildDefaultCaption(next));
+                if (nextId !== channelId) {
+                  setFreshInfo(null);
+                  setPrivacy("");
+                }
                 setChannelId(nextId);
               }}
             />
@@ -725,7 +720,7 @@ export default function PublicationForm({
                   {info.comment_disabled ? " (desativado na sua conta)" : ""}
                 </span>
               </Label>
-              <Label className="font-normal">
+              {postType === "VIDEO" && <><Label className="font-normal">
                 <Checkbox
                   checked={allowDuet}
                   disabled={info.duet_disabled}
@@ -748,7 +743,7 @@ export default function PublicationForm({
                   Permitir stitch
                   {info.stitch_disabled ? " (desativado na sua conta)" : ""}
                 </span>
-              </Label>
+              </Label></>}
               <Label className="font-normal">
                 <Checkbox
                   checked={commercialOn}
