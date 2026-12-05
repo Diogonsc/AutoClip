@@ -57,3 +57,7 @@ limitado e falha de telemetria durante refresh e rotação.
 ## 1B.15B.1B — compatibilidade local
 
 Eventos de diagnóstico estruturados ganharam timestamp UTC, etapa enumerada e HTTP status opcional; o sink persiste apenas a projeção anterior, sem novos campos nem migration. Assim, não é possível recuperar esses detalhes da tabela existente. A flag continua default false. Contrato TikTok do request_id/código permanece não confirmado e esses dados não são capturados. Ver `SELLER_OAUTH_DIAGNOSTICS_IMPLEMENTATION_REPORT.md`.
+
+## Decisão de retenção 1B.15B.1C
+
+Manter detalhes stage/status nos logs somente como solução provisória; retenção/acesso remoto não foram comprovados. Tabela atual armazena apenas projeção dos eventos terminais; expiração local de 30 dias não prova purge operacional remoto. Persistência mínima futura requer contrato confirmado, necessidade, ACL, retenção, migration aditiva e aprovação separada; nada disso foi implementado nesta fase. Detalhes em `SELLER_OAUTH_DIAGNOSTICS_CLOSURE_REPORT.md`.

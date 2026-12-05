@@ -341,3 +341,7 @@ Auditoria PARCIAL / NO-GO. Commit local `04e525f` preservou os nove documentos. 
 ## Fase 1B.15B.1B — diagnóstico local parcial
 
 Implementadas etapas Seller correlacionadas e status HTTP sanitizado em logs fechados, resposta limitada a 64 KiB e testes sintéticos. Schema persistente/RPC não mudou; detalhes novos não persistem ali. Contrato Seller de request_id/código não confirmado e extração pendente. Testes e bloqueios estão no relatório de implementação; sem deploy/OAuth real. NO-GO Sandbox e produção, flags remotas não verificadas; fase 1B.16 continua pendente.
+
+## Fase 1B.15B.1C — revisão e regressão local parcial
+
+Corrigido bloqueio comprovado no cancelamento de resposta oversized. Testes em Docker sem rede: Bun 182/182, Node 19/19, Vitest 57/57, typecheck/build e Deno entrypoints; pgTAP telemetria 10/10 e corrida de duas sessões em banco sintético mínimo. Contrato de token Seller, stack completo, Playwright e infraestrutura remota permanecem pendentes. NO-GO Sandbox e produção; ver `SELLER_OAUTH_DIAGNOSTICS_CLOSURE_REPORT.md`.

@@ -36,3 +36,7 @@ NO-GO mantido: callback publicado diverge do index local; PITR do projeto candid
 ## Atualização 1B.15B.1B
 
 NO-GO remoto mantido. Diagnóstico local parcial: sem request_id/código do provedor, sem persistência de etapa/status, com verificações de regressão ainda bloqueadas. Ver `SELLER_OAUTH_DIAGNOSTICS_IMPLEMENTATION_REPORT.md`.
+
+## Atualização 1B.15B.1C
+
+Regressão local parcial e correção de cancelamento concluídas; contrato Seller, retenção remota de logs, RLS geral e infraestrutura seguem pendentes. Não atribuir GO de Sandbox a resultados de mocks/stack mínimo.

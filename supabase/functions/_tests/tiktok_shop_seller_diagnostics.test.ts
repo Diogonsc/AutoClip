@@ -73,3 +73,13 @@ test('identity and scope rejections emit distinct stages without exposing respon
     assert(records.some(r=>r.stage===expected));assert(!JSON.stringify(records).includes('synthetic-access'));
   }
 });
+
+test('oversized response rejects even if stream cancellation never settles', async () => {
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new Uint8Array(65537)); },
+    cancel() { return new Promise<void>(() => {}); },
+  });
+  const exchange = sellerTokenRequest('exchange', input, async () => new Response(stream), () => 10);
+  const outcome = await Promise.race([exchange.then(() => 'accepted', () => 'rejected'), new Promise<string>(resolve => setTimeout(() => resolve('stuck'), 50))]);
+  assert.equal(outcome, 'rejected');
+});

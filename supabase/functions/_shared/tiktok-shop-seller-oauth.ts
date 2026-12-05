@@ -18,7 +18,7 @@ export async function sellerTokenRequest(kind:"exchange"|"refresh",input:{appKey
  let p: {code?:unknown;data?:Record<string,unknown>}|null=null;
  try {
   const reader=res.body?.getReader(); const chunks:Uint8Array[]=[]; let size=0;
-  if(reader){while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>65536){await reader.cancel().catch(()=>{});throw new Error('response too large');}chunks.push(part.value);}}
+  if(reader){while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>65536){void reader.cancel().catch(()=>{});throw new Error('response too large');}chunks.push(part.value);}}
   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
   p=JSON.parse(new TextDecoder().decode(bytes));
  }catch { p=null; }

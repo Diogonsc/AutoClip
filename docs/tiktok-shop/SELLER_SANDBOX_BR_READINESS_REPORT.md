@@ -48,3 +48,7 @@ R01/R02/R03 permanecem bloqueados/parciais: Vercel e ledger/catálogos não comp
 ## Atualização 1B.15B.1B
 
 Diagnóstico local parcialmente implementado e testado sinteticamente; status HTTP e etapas somente em logs estruturados, request_id e código do provedor ainda não capturados. Regressões e remoto ainda incompletos. NO-GO Sandbox, migrations, deploy e produção mantido.
+
+## Atualização 1B.15B.1C
+
+O travamento do cancelamento de resposta oversized foi corrigido e validado localmente. Contrato Seller de resposta/request_id, retenção real de logs, stack completo e auditoria remota permanecem não verificados. pgTAP isolado cobriu somente telemetria com bootstrap sintético. NO-GO deployment, OAuth Sandbox e produção permanece.
