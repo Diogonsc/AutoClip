@@ -16,6 +16,7 @@ import {
   FileText,
   Send,
   Settings,
+  Store,
   CreditCard,
   Users,
 } from "lucide-react";
@@ -45,6 +46,7 @@ const USER_GROUPS: NavGroup[] = [
     items: [
       { to: "/app", label: "Visão geral", end: true, icon: LayoutDashboard },
       { to: "/canais", label: "Canais", icon: Radio },
+      { to: "/tiktok-shop", label: "TikTok Shop (DEMO)", icon: Store },
       { to: "/biblioteca", label: "Biblioteca de vídeos", icon: Library },
     ],
   },

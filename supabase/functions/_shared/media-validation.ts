@@ -1,6 +1,3 @@
-import jpegDecode, { init as initJpeg } from 'npm:@jsquash/jpeg@1.6.0/decode.js';
-import pngDecode, { init as initPng } from 'npm:@jsquash/png@3.1.1/decode.js';
-import webpDecode, { init as initWebp } from 'npm:@jsquash/webp@1.5.0/decode.js';
 import { copyToArrayBuffer } from './bytes.ts';
 
 export const MEDIA_VALIDATOR_VERSION = 'autoclip-image-wasm-1';
@@ -14,6 +11,34 @@ export interface ValidatedImage {
   height: number;
   sha256: string;
   size: number;
+}
+
+type DecoderResult = { width: number; height: number; data: Uint8Array };
+type DecoderModule = {
+  default(data: ArrayBuffer): Promise<DecoderResult>;
+  init(module: WebAssembly.Module): Promise<void>;
+};
+
+/** Deno deploys npm: specifiers; Bun resolves the pinned package dependency. */
+async function decoderModule(kind: 'jpeg' | 'png' | 'webp'): Promise<DecoderModule> {
+  // Keep literal imports: Supabase's Deno bundler discovers the npm: branches,
+  // while Bun evaluates only its node_modules branch during tests.
+  if (typeof Deno === 'undefined') {
+    if (kind === 'jpeg') return await import('@jsquash/jpeg/decode.js') as unknown as DecoderModule;
+    if (kind === 'png') return await import('@jsquash/png/decode.js') as unknown as DecoderModule;
+    return await import('@jsquash/webp/decode.js') as unknown as DecoderModule;
+  }
+  if (kind === 'jpeg') return await import('npm:@jsquash/jpeg@1.6.0/decode.js') as unknown as DecoderModule;
+  if (kind === 'png') return await import('npm:@jsquash/png@3.1.1/decode.js') as unknown as DecoderModule;
+  return await import('npm:@jsquash/webp@1.5.0/decode.js') as unknown as DecoderModule;
+}
+
+async function loadWasm(specifier: string): Promise<WebAssembly.Module> {
+  const url = new URL(import.meta.resolve(specifier));
+  if (typeof Deno !== 'undefined') return WebAssembly.compile(await Deno.readFile(url));
+  const bun = (globalThis as unknown as { Bun?: { file(url: URL): { arrayBuffer(): Promise<ArrayBuffer> } } }).Bun;
+  if (!bun) throw new Error('IMAGE_DECODER_RUNTIME_UNSUPPORTED');
+  return WebAssembly.compile(await bun.file(url).arrayBuffer());
 }
 
 function dimensions(data: Uint8Array, mime: ValidatedImage['mime']): [number, number] {
@@ -58,14 +83,15 @@ function dimensions(data: Uint8Array, mime: ValidatedImage['mime']): [number, nu
 }
 
 async function initDecoders() {
-  const load = async (specifier: string) => WebAssembly.compile(await Deno.readFile(new URL(import.meta.resolve(specifier))));
+  const [jpeg, png, webp] = await Promise.all([decoderModule('jpeg'), decoderModule('png'), decoderModule('webp')]);
   await Promise.all([
-    initJpeg(await load('npm:@jsquash/jpeg@1.6.0/codec/dec/mozjpeg_dec.wasm')),
-    initPng(await load('npm:@jsquash/png@3.1.1/codec/pkg/squoosh_png_bg.wasm')),
-    initWebp(await load('npm:@jsquash/webp@1.5.0/codec/dec/webp_dec.wasm')),
+    jpeg.init(await loadWasm(typeof Deno === 'undefined' ? '@jsquash/jpeg/codec/dec/mozjpeg_dec.wasm' : 'npm:@jsquash/jpeg@1.6.0/codec/dec/mozjpeg_dec.wasm')),
+    png.init(await loadWasm(typeof Deno === 'undefined' ? '@jsquash/png/codec/pkg/squoosh_png_bg.wasm' : 'npm:@jsquash/png@3.1.1/codec/pkg/squoosh_png_bg.wasm')),
+    webp.init(await loadWasm(typeof Deno === 'undefined' ? '@jsquash/webp/codec/dec/webp_dec.wasm' : 'npm:@jsquash/webp@1.5.0/codec/dec/webp_dec.wasm')),
   ]);
+  return { jpeg, png, webp };
 }
-let decoders: Promise<void> | undefined;
+let decoders: Promise<{ jpeg: DecoderModule; png: DecoderModule; webp: DecoderModule }> | undefined;
 
 export async function validateImage(data: Uint8Array, claimedMime: string): Promise<ValidatedImage> {
   if(data.byteLength===0) throw new Error('EMPTY_FILE');
@@ -77,7 +103,8 @@ export async function validateImage(data: Uint8Array, claimedMime: string): Prom
   decoders ??= initDecoders();
   await decoders;
   const decoderInput = copyToArrayBuffer(data);
-  const decoded = mime==='image/jpeg' ? await jpegDecode(decoderInput) : mime==='image/png' ? await pngDecode(decoderInput) : await webpDecode(decoderInput);
+  const loaded = await decoders;
+  const decoded = mime==='image/jpeg' ? await loaded.jpeg.default(decoderInput) : mime==='image/png' ? await loaded.png.default(decoderInput) : await loaded.webp.default(decoderInput);
   if(decoded.width!==width||decoded.height!==height||!decoded.data||decoded.data.byteLength<width*height*4) throw new Error('IMAGE_DECODE_INVALID');
   const digest=await crypto.subtle.digest('SHA-256',copyToArrayBuffer(data));
   const sha256=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');

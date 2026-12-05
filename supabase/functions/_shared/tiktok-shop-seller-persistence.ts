@@ -52,7 +52,7 @@ export function createSellerOAuthPersistence(
     },
 
     async completeAuthorization(input) {
-      const result = await backendClient.rpc<string>('complete_seller_oauth_authorization', {
+      const result = await backendClient.rpc<string>('complete_seller_oauth_authorization_v2', {
         p_state: input.stateId,
         p_connection: input.connectionId,
         p_open_id: input.openId,
@@ -64,6 +64,7 @@ export function createSellerOAuthPersistence(
         p_access_exp: input.accessExpiresAt,
         p_refresh_exp: input.refreshExpiresAt,
         p_key_version: input.keyVersion,
+        p_key_id: input.encryptionKeyId,
       });
       if (result.error || result.data !== input.connectionId) persistenceFailure();
     },

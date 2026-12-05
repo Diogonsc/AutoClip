@@ -14,6 +14,7 @@ import {
 } from '../_shared/tiktok-shop-seller-flow.ts';
 import type { SellerTokens } from '../_shared/tiktok-shop-seller-oauth.ts';
 import { createSellerOAuthPersistence } from '../_shared/tiktok-shop-seller-persistence.ts';
+import { createSellerObservability } from '../_shared/tiktok-shop-seller-observability.ts';
 
 const workspaceA = '10000000-0000-0000-0000-000000000001';
 const connectionA = '20000000-0000-0000-0000-000000000001';
@@ -76,14 +77,14 @@ describe('local Seller OAuth flow', () => {
     const userCalls: string[] = [];
     const backendCalls: string[] = [];
     const persistence = createSellerOAuthPersistence(
-      { rpc: async (name) => { userCalls.push(name); return { data: 'state-id', error: null }; } },
+      { rpc: async <T>(name: string, _arguments: Record<string, unknown>) => { userCalls.push(name); return { data: 'state-id' as T, error: null }; } },
       {
-        rpc: async (name) => {
+        rpc: async <T>(name: string, _arguments: Record<string, unknown>) => {
           backendCalls.push(name);
           if (name === 'claim_seller_oauth_state') {
-            return { data: { id: 'state-id', workspace_id: workspaceA, connection_id: null }, error: null };
+            return { data: { id: 'state-id', workspace_id: workspaceA, connection_id: null } as T, error: null };
           }
-          return { data: connectionA, error: null };
+          return { data: connectionA as T, error: null };
         },
       },
     );
@@ -95,7 +96,7 @@ describe('local Seller OAuth flow', () => {
       accessExpiresAt: tokens.accessExpiresAt, refreshExpiresAt: tokens.refreshExpiresAt, keyVersion: 1,
     });
     assert.deepEqual(userCalls, ['create_seller_oauth_state']);
-    assert.deepEqual(backendCalls, ['claim_seller_oauth_state', 'complete_seller_oauth_authorization']);
+    assert.deepEqual(backendCalls, ['claim_seller_oauth_state', 'complete_seller_oauth_authorization_v2']);
   });
 
   it('starts only when enabled and stores a hash rather than raw state', async () => {
@@ -171,17 +172,36 @@ describe('local Seller OAuth flow', () => {
     assert.equal(replay.completed.length, 0);
   });
 
-  it('rejects a Seller token with missing required scopes before persistence', async () => {
+  it('emits sanitized callback telemetry without OAuth material', async () => {
+    const records: unknown[] = [];
     const store = new Store();
     await assert.rejects(
-      () => completeSellerOAuthCallback({ state: 's', code: 'code' }, {
+      () => completeSellerOAuthCallback({ state: 'raw-state', code: 'authorization-code' }, {
         enabled: true, persistence: store, encryptionKey: key,
-        exchangeCode: async () => ({ ...tokens, scopes: ['seller.product.basic'] }),
+        observability: createSellerObservability({ correlationId: 'b'.repeat(32), sink: (record) => records.push(record) }),
+        exchangeCode: async () => { throw new Error('access_token=secret refresh_token=also-secret'); },
       }),
       SellerOAuthFlowError,
     );
-    assert.equal(store.completed.length, 0);
-    assert.deepEqual(store.failed, [store.claimed.id]);
+    const serialized = JSON.stringify(records);
+    assert.equal(serialized.includes('authorization-code'), false);
+    assert.equal(serialized.includes('secret'), false);
+    assert.equal(serialized.includes('raw-state'), false);
+  });
+
+  it('rejects a Seller token with missing required scopes before persistence', async () => {
+    for (const scopes of [['seller.product.basic'], ['seller.authorization.info']]) {
+      const store = new Store();
+      await assert.rejects(
+        () => completeSellerOAuthCallback({ state: 's', code: 'code' }, {
+          enabled: true, persistence: store, encryptionKey: key,
+          exchangeCode: async () => ({ ...tokens, scopes }),
+        }),
+        SellerOAuthFlowError,
+      );
+      assert.equal(store.completed.length, 0);
+      assert.deepEqual(store.failed, [store.claimed.id]);
+    }
   });
 
   it('does not start external work when the feature remains disabled', async () => {

@@ -42,20 +42,38 @@ test('Shop endpoints check server availability before parsing input or performin
   }
 });
 
-test('Shop UI and data hooks are not reachable from active frontend routes', async () => {
+test('Seller Start remains fail-closed before JWT, workspace, or persistence work', async () => {
+  const entrypoint = await read('supabase/functions/tiktok-shop-seller-start/index.ts');
+  const handler = await read('supabase/functions/_shared/tiktok-shop-seller-start-handler.ts');
+  assert.match(entrypoint, /enabled:\s*isTikTokShopEnabled\(\)/);
+  const guard = handler.indexOf('if (!dependencies.enabled) return tikTokShopUnavailableResponse()');
+  assert.notEqual(guard, -1, 'Seller Start has an explicit availability guard');
+  for (const effect of ['request.method', 'bearerToken(', 'validateToken(', 'request.json()', 'persistenceForUser(']) {
+    const position = handler.indexOf(effect, guard + 1);
+    assert.ok(position > guard, `Seller Start guard precedes ${effect}`);
+  }
+});
+
+test('only the explicitly local Seller DEMO UI is reachable; no Shop data path is activated', async () => {
   const app = await read('apps/web/src/App.tsx');
   const layout = await read('apps/web/src/components/Layout.tsx');
   const form = await read('apps/web/src/components/PublicationForm.tsx');
   const hooks = await read('apps/web/src/lib/hooks.ts');
   const landing = await read('apps/web/src/pages/LandingPage.tsx');
   const shopPage = await read('apps/web/src/pages/TikTokShopPage.tsx');
+  const demoPanel = await read('apps/web/src/components/SellerDemoPanel.tsx');
+  const availability = await read('apps/web/src/lib/tiktokShopAvailability.ts');
   assert.doesNotMatch(app, /Route\s+path=["']shop["']/i);
-  assert.doesNotMatch(app, /TikTokShopPage/);
-  assert.doesNotMatch(layout, /\/shop|TikTok Shop|ShoppingBag/);
+  assert.match(app, /path="tiktok-shop"/);
+  assert.match(layout, /TikTok Shop \(DEMO\)/);
   assert.doesNotMatch(form, /shop_product_id|shop_anchor_title|shop_is_ai_generated|TikTokShopProducts/);
   assert.doesNotMatch(hooks, /useTikTokShop(Connections|Products|Orders)/);
   assert.doesNotMatch(landing, /TikTok Shop|afiliad[oa]s/i);
-  assert.doesNotMatch(shopPage, /useTikTokShop|invokeFunction|tiktok-shop|Sincronizar|Conectar TikTok Shop/);
+  assert.match(shopPage, /DEMO|feature flag/i);
+  assert.doesNotMatch(shopPage, /useTikTokShop|invokeFunction|supabase|tiktok-shop-seller-start|window\.location/);
+  assert.match(demoPanel, /DEMO LOCAL/);
+  assert.doesNotMatch(demoPanel, /supabase|invokeFunction|localStorage|sessionStorage|fetch\(/);
+  assert.match(availability, /TIKTOK_SHOP_ENABLED = false/);
 });
 
 test('SQL availability migration protects claims and revokes Shop client access', async () => {

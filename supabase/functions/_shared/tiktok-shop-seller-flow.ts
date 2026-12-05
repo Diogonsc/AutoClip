@@ -7,8 +7,11 @@ import {
 import {
   SELLER_CREDENTIAL_KEY_VERSION,
   encryptSellerCredential,
+  encryptSellerCredentialWithKeyring,
+  type SellerCredentialKeyring,
   type SellerCredentialContext,
 } from './tiktok-shop-seller-crypto.ts';
+import { classifySellerFailure, type SellerObservability } from './tiktok-shop-seller-observability.ts';
 
 export type SellerOAuthClaim = {
   id: string;
@@ -33,6 +36,7 @@ export type SellerOAuthPersistence = {
     accessExpiresAt: string;
     refreshExpiresAt: string;
     keyVersion: number;
+    encryptionKeyId: string | null;
   }): Promise<void>;
 };
 
@@ -47,7 +51,9 @@ export type SellerOAuthCallbackDependencies = {
   enabled: boolean;
   persistence: SellerOAuthPersistence;
   exchangeCode(code: string, signal?: AbortSignal): Promise<SellerTokens>;
-  encryptionKey: CryptoKey;
+  encryptionKey?: CryptoKey;
+  keyring?: SellerCredentialKeyring;
+  observability?: SellerObservability;
   connectionId?: () => string;
 };
 
@@ -59,9 +65,13 @@ export class SellerOAuthFlowError extends Error {
     super('TikTok Shop Seller authorization could not be completed');
   }
 }
-
 function requireEnabled(enabled: boolean): void {
   if (!enabled) throw new SellerOAuthFlowError('feature_unavailable');
+}
+
+function requiredLegacyKey(key: CryptoKey | undefined): CryptoKey {
+  if (!key) throw new SellerOAuthFlowError('authorization_failed');
+  return key;
 }
 
 function uuid(): string {
@@ -106,29 +116,46 @@ export async function completeSellerOAuthCallback(
   signal?: AbortSignal,
 ): Promise<{ connectionId: string }> {
   requireEnabled(dependencies.enabled);
-  if (!query.state) throw new SellerOAuthFlowError('invalid_request');
-
-  const claimed = await dependencies.persistence.claimState(await hashSellerState(query.state));
+  dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'started', stage: 'callback_received' });
+  if (!query.state) {
+    dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'rejected', stage: 'state_rejected', category: 'invalid_state' });
+    throw new SellerOAuthFlowError('invalid_request');
+  }
+  let claimed: SellerOAuthClaim;
+  try {
+    claimed = await dependencies.persistence.claimState(await hashSellerState(query.state));
+  } catch (error) {
+    dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'rejected', stage: 'state_rejected', category: classifySellerFailure(error) });
+    throw error;
+  }
+  dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'succeeded', stage: 'state_claimed' });
   if (query.error || !query.code) {
     await dependencies.persistence.failState(claimed.id);
+    dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'rejected', category: 'authorization_denied' });
+    dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'rejected', stage: 'authorization_interrupted', category: 'authorization_denied' });
     throw new SellerOAuthFlowError('authorization_denied');
   }
 
+  let exchangeSucceeded = false;
   try {
+    dependencies.observability?.emit({ operation: 'oauth_exchange', outcome: 'started', stage: 'exchange_started' });
     const tokens = await dependencies.exchangeCode(query.code, signal);
     if (!validSellerTokens(tokens)) throw new SellerOAuthFlowError('authorization_failed');
+    exchangeSucceeded = true;
+    dependencies.observability?.emit({ operation: 'oauth_exchange', outcome: 'succeeded', stage: 'exchange_validated' });
     const connectionId = claimed.connectionId ?? (dependencies.connectionId ?? uuid)();
-    const encryptedAccessToken = await encryptSellerCredential(
-      dependencies.encryptionKey,
-      tokens.accessToken,
-      credentialContext(claimed.workspaceId, connectionId, 'access'),
-    );
-    const encryptedRefreshToken = await encryptSellerCredential(
-      dependencies.encryptionKey,
-      tokens.refreshToken,
-      credentialContext(claimed.workspaceId, connectionId, 'refresh'),
-    );
+    const encrypted = dependencies.keyring
+      ? await Promise.all([
+        encryptSellerCredentialWithKeyring(dependencies.keyring, tokens.accessToken, credentialContext(claimed.workspaceId, connectionId, 'access')),
+        encryptSellerCredentialWithKeyring(dependencies.keyring, tokens.refreshToken, credentialContext(claimed.workspaceId, connectionId, 'refresh')),
+      ])
+      : await Promise.all([
+        encryptSellerCredential(requiredLegacyKey(dependencies.encryptionKey), tokens.accessToken, credentialContext(claimed.workspaceId, connectionId, 'access')).then((ciphertext) => ({ ciphertext, keyId: null })),
+        encryptSellerCredential(requiredLegacyKey(dependencies.encryptionKey), tokens.refreshToken, credentialContext(claimed.workspaceId, connectionId, 'refresh')).then((ciphertext) => ({ ciphertext, keyId: null })),
+      ]);
+    if (encrypted[0].keyId !== encrypted[1].keyId) throw new SellerOAuthFlowError('authorization_failed');
 
+    dependencies.observability?.emit({ operation: 'credential_persist', outcome: 'started', stage: 'persistence_started' });
     await dependencies.persistence.completeAuthorization({
       stateId: claimed.id,
       workspaceId: claimed.workspaceId,
@@ -137,16 +164,23 @@ export async function completeSellerOAuthCallback(
       sellerName: tokens.sellerName,
       region: tokens.region,
       scopes: tokens.scopes,
-      encryptedAccessToken,
-      encryptedRefreshToken,
+      encryptedAccessToken: encrypted[0].ciphertext,
+      encryptedRefreshToken: encrypted[1].ciphertext,
       accessExpiresAt: tokens.accessExpiresAt,
       refreshExpiresAt: tokens.refreshExpiresAt,
       keyVersion: SELLER_CREDENTIAL_KEY_VERSION,
+      encryptionKeyId: encrypted[0].keyId,
     });
+    dependencies.observability?.emit({ operation: 'credential_persist', outcome: 'succeeded', stage: 'persistence_completed' });
+    dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'succeeded', stage: 'authorization_completed' });
     return { connectionId };
-  } catch {
+  } catch (error) {
     // State stays terminal after a remote or persistence failure; it is never replayable.
     await dependencies.persistence.failState(claimed.id).catch(() => undefined);
+    const category = classifySellerFailure(error);
+    if (!exchangeSucceeded) dependencies.observability?.emit({ operation: 'oauth_exchange', outcome: 'failed', category, stage: 'exchange_rejected' });
+    else dependencies.observability?.emit({ operation: 'credential_persist', outcome: 'failed', category, stage: 'persistence_rejected' });
+    dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'failed', category, stage: 'authorization_interrupted' });
     throw new SellerOAuthFlowError('authorization_failed');
   }
 }
