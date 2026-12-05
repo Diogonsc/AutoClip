@@ -327,7 +327,6 @@ export default function PublicationForm({
       return setLocalError("Conteúdo de marca não pode ser “Somente eu”.");
     if (
       status === "SCHEDULED" &&
-      postType === "VIDEO" &&
       !musicRightsConfirmed
     ) {
       return setLocalError(
@@ -823,21 +822,18 @@ export default function PublicationForm({
           </>
         )}
 
-        {postType === "VIDEO" && (
-          <Label className="font-normal">
-            <Checkbox
-              checked={musicRightsConfirmed}
-              onCheckedChange={(checked) =>
-                setMusicRightsConfirmed(checked === true)
-              }
-            />
-            <span>
-              Confirmo que tenho os direitos/consentimento necessários para o
-              áudio usado ou que utilizarei áudio autorizado para esta
-              publicação.
-            </span>
-          </Label>
-        )}
+        <Label className="font-normal">
+          <Checkbox
+            checked={musicRightsConfirmed}
+            onCheckedChange={(checked) =>
+              setMusicRightsConfirmed(checked === true)
+            }
+          />
+          <span>
+            Confirmo que tenho os direitos e consentimentos necessários para o
+            áudio, caso seja usado nesta publicação.
+          </span>
+        </Label>
 
         <Label className="font-normal">
           <Checkbox
