@@ -337,3 +337,7 @@ Auditoria somente leitura retomada; continua **PARCIAL / NO-GO**. O worktree aus
 ## Continuação 1B.15B.1A
 
 Auditoria PARCIAL / NO-GO. Commit local `04e525f` preservou os nove documentos. Metadados do projeto candidato: PITR false e lista de backups null; recuperação não comprovada. Download pontual do callback: index difere do local, 12 dependências retornadas idênticas. Arquivo `20261104000003` não rastreado encontrado no worktree principal; igualdade com conteúdo remoto não comprovada. Vercel, ledger e catálogos permanecem bloqueados. Plano futuro de observabilidade e checklist do proprietário criados; não iniciar 1B.15B.1B sem aprovação explícita. Nenhuma alteração remota.
+
+## Fase 1B.15B.1B — diagnóstico local parcial
+
+Implementadas etapas Seller correlacionadas e status HTTP sanitizado em logs fechados, resposta limitada a 64 KiB e testes sintéticos. Schema persistente/RPC não mudou; detalhes novos não persistem ali. Contrato Seller de request_id/código não confirmado e extração pendente. Testes e bloqueios estão no relatório de implementação; sem deploy/OAuth real. NO-GO Sandbox e produção, flags remotas não verificadas; fase 1B.16 continua pendente.

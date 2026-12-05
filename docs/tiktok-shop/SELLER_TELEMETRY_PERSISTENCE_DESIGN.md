@@ -53,3 +53,7 @@ payload nulo, retenção e negação de leitura para duas identidades autenticad
 O script local de duas sessões confirma que retries concorrentes gravam um só
 UUID. Os testes Bun cobrem timeout, payload inesperado, duplicação, retry
 limitado e falha de telemetria durante refresh e rotação.
+
+## 1B.15B.1B — compatibilidade local
+
+Eventos de diagnóstico estruturados ganharam timestamp UTC, etapa enumerada e HTTP status opcional; o sink persiste apenas a projeção anterior, sem novos campos nem migration. Assim, não é possível recuperar esses detalhes da tabela existente. A flag continua default false. Contrato TikTok do request_id/código permanece não confirmado e esses dados não são capturados. Ver `SELLER_OAUTH_DIAGNOSTICS_IMPLEMENTATION_REPORT.md`.

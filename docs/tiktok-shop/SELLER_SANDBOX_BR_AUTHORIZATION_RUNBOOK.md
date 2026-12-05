@@ -35,3 +35,7 @@ Sucesso exige todos os portões, autorização explícita, callback único, vali
 ## Evidências adicionais 1B.15B.1A
 
 PITR do projeto candidato reportado false, backups null; não interpretar como restore comprovado. O index do callback remoto tem hash diferente do local: exigir reconciliação do artefato e regressão Creator antes de qualquer janela. Diagnóstico request_id depende de contrato oficial específico e plano em `SELLER_OAUTH_DIAGNOSTICS_IMPLEMENTATION_PLAN.md`. O ledger remoto atual e o conteúdo de `20261104000003` permanecem bloqueados.
+
+## Atualização 1B.15B.1B
+
+O diagnóstico local captura etapas e status HTTP em logs estruturados, mas não request_id/código do provedor; a RPC não persiste as novas informações. Não executar tentativa até resolver contrato, destino de logs e demais portões. Usar `SELLER_OAUTH_SUPPORT_EVIDENCE_TEMPLATE.md` somente quando houver evidência real sanitizada.

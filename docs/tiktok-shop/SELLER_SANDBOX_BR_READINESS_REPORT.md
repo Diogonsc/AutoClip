@@ -44,3 +44,7 @@ Fechar reconciliação read-only com acesso de metadados verificado, identificar
 ## Atualização 1B.15B.1A
 
 R01/R02/R03 permanecem bloqueados/parciais: Vercel e ledger/catálogos não comprovados. R07: callback remoto difere do index local, 12 dependências retornadas coincidem; função comportamentalmente não verificada. R11: metadata do candidato informa PITR false e `backups: null`; plano, retenção, ponto recuperável e restore continuam não verificados. R09: plano de implementação futuro em `SELLER_OAUTH_DIAGNOSTICS_IMPLEMENTATION_PLAN.md`; contrato específico do token Seller segue pendente. Continua NO-GO para escrita, OAuth e produção. Desenvolvimento futuro de observabilidade exige aprovação explícita para iniciar 1B.15B.1B; nesta fase somente planejamento está autorizado.
+
+## Atualização 1B.15B.1B
+
+Diagnóstico local parcialmente implementado e testado sinteticamente; status HTTP e etapas somente em logs estruturados, request_id e código do provedor ainda não capturados. Regressões e remoto ainda incompletos. NO-GO Sandbox, migrations, deploy e produção mantido.

@@ -134,6 +134,7 @@ Deno.serve(async (req) => {
             value: code,
             requiredScopes: [...SELLER_REQUIRED_SCOPES],
             signal: requestSignal,
+            observability,
           }),
         }, signal);
         observability.emit({ operation: 'oauth_callback', outcome: 'succeeded', durationMs: Date.now() - observedAt });

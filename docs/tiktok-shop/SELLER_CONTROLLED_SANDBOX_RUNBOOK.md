@@ -55,3 +55,7 @@ Este runbook não autoriza execução. Antes de qualquer tentativa, observar `SE
 ## Continuação 1B.15B.1A
 
 Antes de propor janela, comparar callback publicado/local, estabelecer recuperação independente e reconciliar migration `20261104000003`; a consulta de backups do candidato retornou PITR false e lista null. Consultar `SELLER_OWNER_READONLY_CHECKLIST.md` e o plano de diagnóstico. Nenhuma ação de execução está autorizada.
+
+## Atualização 1B.15B.1B
+
+Não executar: instrumentação local não comprova implantação, captura de request_id ou disponibilidade remota de logs. Manter os portões e aprovações anteriores.

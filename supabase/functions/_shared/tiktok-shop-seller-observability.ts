@@ -15,7 +15,11 @@ export type SellerObservation = {
   category?: SellerFailureCategory;
   durationMs?: number;
   count?: number;
+  stage?: SellerDiagnosticStage;
+  httpStatus?: number;
 };
+
+export type SellerDiagnosticStage = 'callback_received' | 'state_claimed' | 'state_rejected' | 'exchange_started' | 'exchange_response' | 'exchange_transport_failed' | 'exchange_validated' | 'exchange_rejected' | 'user_type_validated' | 'user_type_rejected' | 'scopes_validated' | 'scopes_rejected' | 'persistence_started' | 'persistence_completed' | 'persistence_rejected' | 'authorization_completed' | 'authorization_interrupted';
 
 export type SellerLogRecord = {
   event: 'seller.operation';
@@ -25,6 +29,9 @@ export type SellerLogRecord = {
   correlation_id: string;
   duration_ms: number;
   count?: number;
+  stage?: SellerDiagnosticStage;
+  http_status?: number;
+  timestamp_utc?: string;
 };
 
 export type SellerMetrics = {
@@ -39,6 +46,10 @@ export type SellerTelemetryRpcClient = {
 export type SellerPersistentTelemetrySink = {
   persist(record: SellerLogRecord, eventId: string): Promise<'written' | 'duplicate' | 'disabled' | 'failed'>;
 };
+
+const stages = new Set<SellerDiagnosticStage>(['callback_received', 'state_claimed', 'state_rejected', 'exchange_started', 'exchange_response', 'exchange_transport_failed', 'exchange_validated', 'exchange_rejected', 'user_type_validated', 'user_type_rejected', 'scopes_validated', 'scopes_rejected', 'persistence_started', 'persistence_completed', 'persistence_rejected', 'authorization_completed', 'authorization_interrupted']);
+const persistentStages = new Set<SellerDiagnosticStage>(['exchange_validated', 'exchange_rejected', 'persistence_completed', 'persistence_rejected']);
+const allowedRecordKeys = new Set(['event', 'operation', 'outcome', 'category', 'correlation_id', 'duration_ms', 'count', 'stage', 'http_status', 'timestamp_utc']);
 
 const operations = new Set<SellerOperation>([
   'oauth_start', 'oauth_callback', 'oauth_exchange', 'credential_persist',
@@ -77,13 +88,17 @@ function validEventId(value: string): boolean {
 export function isSafeSellerTelemetryRecord(value: unknown): value is SellerLogRecord {
   if (!value || typeof value !== 'object') return false;
   const record = value as Partial<SellerLogRecord>;
-  return record.event === 'seller.operation'
+  return Object.keys(value).every((key) => allowedRecordKeys.has(key))
+    && record.event === 'seller.operation'
     && typeof record.operation === 'string' && operations.has(record.operation as SellerOperation)
     && typeof record.outcome === 'string' && outcomes.has(record.outcome as SellerOutcome)
     && typeof record.category === 'string' && categories.has(record.category as SellerFailureCategory)
     && typeof record.correlation_id === 'string' && validCorrelationId(record.correlation_id)
-    && typeof record.duration_ms === 'number' && Number.isSafeInteger(record.duration_ms) && record.duration_ms >= 0
-    && (record.count === undefined || (typeof record.count === 'number' && Number.isSafeInteger(record.count) && record.count >= 0));
+    && typeof record.duration_ms === 'number' && Number.isSafeInteger(record.duration_ms) && record.duration_ms >= 0 && record.duration_ms <= 2147483647
+    && (record.count === undefined || (typeof record.count === 'number' && Number.isSafeInteger(record.count) && record.count >= 0 && record.count <= 2147483647))
+    && (record.stage === undefined || stages.has(record.stage))
+    && (record.http_status === undefined || (Number.isInteger(record.http_status) && record.http_status >= 100 && record.http_status <= 599))
+    && (record.timestamp_utc === undefined || (typeof record.timestamp_utc === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(record.timestamp_utc) && !Number.isNaN(Date.parse(record.timestamp_utc))));
 }
 
 /**
@@ -167,17 +182,24 @@ export function createSellerObservability(input: {
   const sink = input.sink ?? ((record) => console.log(JSON.stringify(record)));
   return {
     correlationId,
-    emit({ operation, outcome, category = 'none', durationMs = 0, count }) {
+    emit({ operation, outcome, category = 'none', durationMs = 0, count, stage, httpStatus }) {
       const record: SellerLogRecord = {
         event: 'seller.operation', operation, outcome, category, correlation_id: correlationId,
         duration_ms: Math.max(0, Math.round(durationMs)),
         ...(count === undefined ? {} : { count: Math.max(0, Math.round(count)) }),
+        ...(stage === undefined ? {} : { stage }),
+        ...(httpStatus === undefined ? {} : { http_status: httpStatus }),
+        timestamp_utc: new Date().toISOString(),
       };
-      metrics.increment(operation, outcome, category, count);
-      sink(record);
+      if (!isSafeSellerTelemetryRecord(record)) return;
+      const persistLegacyEvent = stage === undefined || persistentStages.has(stage);
+      if (persistLegacyEvent) {
+        try { metrics.increment(operation, outcome, category, count); } catch { /* diagnostics are best-effort */ }
+      }
+      try { sink(record); } catch { /* diagnostics must never alter OAuth */ }
       // Persistence is detached and sanitized. A telemetry outage must not
       // delay or alter OAuth, refresh, or key-rotation state changes.
-      void input.persistentSink?.persist(record, crypto.randomUUID()).catch(() => undefined);
+      try { if (persistLegacyEvent) void input.persistentSink?.persist(record, crypto.randomUUID()).catch(() => undefined); } catch { /* best-effort even for a synchronous sink failure */ }
     },
   };
 }

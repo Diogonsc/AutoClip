@@ -24,3 +24,11 @@ Planejamento somente. Não autoriza implementação, migration, deployment, flag
 - Risco: logs conterem credenciais; alto volume/cardinalidade; divergência de contrato; incompatibilidade RPC; falso sucesso; interferência Creator. Aceite exige revisão de segurança e confirmação contratual, além de cobertura sintética.
 
 Rollback futuro: desabilitar o sink somente em janela autorizada, reverter código ao artefato anterior validado, manter compatibilidade do contrato anterior e não apagar registros ou chaves; qualquer reversão de schema exige procedimento aditivo previamente ensaiado. Nenhum rollback executado nesta fase.
+
+## Execução autorizada 1B.15B.1B
+
+Sequência: 01 contexto/Git; 02 confirmar contrato oficial; 03 modelo fechado/allowlist; 04 adapter e limite de resposta; 05 eventos Seller; 06 sanitização; 07 compatibilidade persistente; 08 testes unitários; 09 integração sintética; 10 regressões locais seguras; 11 modelo suporte; 12 documentação e revisão. Dependências: 04–05 após 03; testes após implementação; documentação final após testes. Arquivos: módulos Seller OAuth/flow/observability, callback compartilhado somente onde necessário, testes Seller e documentação. Riscos: vazamento, resposta excessiva, alteração Creator, falsa autorização concluída. Aceite: schema fechado, status HTTP seguro e eventos correlacionados, sem segredos, regressões sintéticas e sem acesso remoto; captura de campos não documentados permanece pendente. Persistência existente mantém schema fechado e contrato RPC: não ampliar sem necessidade comprovada. Estado: 01 concluída; 02 parcial; 03–12 pendentes.
+
+## Resultado local
+
+Implementadas etapas fechadas e status HTTP em logs estruturados, resposta limitada e testes sintéticos. Sem extração de request_id/código de provedor por falta de contrato específico confirmado; persistência da RPC mantém schema antigo e não recebe novos campos. Ver `SELLER_OAUTH_DIAGNOSTICS_IMPLEMENTATION_REPORT.md`. Tasks 03–07 parcialmente concluídas com limites explícitos; 08–09 testes sintéticos parciais; 10 regressão parcial por infraestrutura/dependências; 11–12 concluídas para documentação. Fase permanece PARCIAL.

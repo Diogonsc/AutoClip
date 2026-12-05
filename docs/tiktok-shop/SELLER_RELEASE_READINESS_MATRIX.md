@@ -32,3 +32,7 @@ NO-GO para deployment, Seller Sandbox e produção. A associação do projeto Su
 ## Continuação 1B.15B.1A
 
 NO-GO mantido: callback publicado diverge do index local; PITR do projeto candidato reportado false e lista de backups null, sem restore comprovado. Ledger, catálogo, associação Vercel e flags não verificados. Ver plano futuro de observabilidade e checklist do proprietário na pasta `docs/tiktok-shop`.
+
+## Atualização 1B.15B.1B
+
+NO-GO remoto mantido. Diagnóstico local parcial: sem request_id/código do provedor, sem persistência de etapa/status, com verificações de regressão ainda bloqueadas. Ver `SELLER_OAUTH_DIAGNOSTICS_IMPLEMENTATION_REPORT.md`.
