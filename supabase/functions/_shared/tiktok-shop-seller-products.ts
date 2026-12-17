@@ -39,6 +39,13 @@ export type SellerProductsDependencies = {
     pageToken?: string;
     signal?: AbortSignal;
   }): Promise<SearchProductsResult>;
+  /** Best-effort image enrichment: Search Products omits main_images. */
+  productDetail?(input: {
+    accessToken: string;
+    shopCipher: string;
+    productId: string;
+    signal?: AbortSignal;
+  }): Promise<Record<string, unknown>>;
   observability?: SellerObservability;
   now?: () => number;
 };
@@ -77,14 +84,56 @@ function productPrice(product: Record<string, unknown>): { amount: string | null
   return { amount, currency: text(price?.currency) };
 }
 
-function productImage(product: Record<string, unknown>): string | null {
-  const images = Array.isArray(product.main_images) ? product.main_images : [];
-  const first = record(images[0]);
-  const urls = Array.isArray(first?.urls) ? first.urls : [];
-  const thumbs = Array.isArray(first?.thumb_urls) ? first.thumb_urls : [];
-  const url = text(urls[0]) ?? text(thumbs[0]) ?? text(product.image_url);
+function httpsUrl(value: unknown): string | null {
+  const url = text(value);
   // Only https image URLs cross to the browser.
   return url && url.startsWith('https://') ? url : null;
+}
+
+/** First https URL inside a string, string array, or image object. */
+function imageValueUrl(value: unknown): string | null {
+  const direct = httpsUrl(value);
+  if (direct) return direct;
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const found = imageValueUrl(entry);
+      if (found) return found;
+    }
+    return null;
+  }
+  const image = record(value);
+  if (!image) return null;
+  // Get Product detail shape: { urls, thumb_urls, uri }; camelCase variants
+  // appear in some TikTok Shop payloads/docs.
+  return imageValueUrl(image.urls) ?? imageValueUrl(image.thumb_urls)
+    ?? imageValueUrl(image.thumbUrls) ?? httpsUrl(image.url)
+    ?? httpsUrl(image.image_url) ?? httpsUrl(image.imageUrl)
+    ?? httpsUrl(image.uri);
+}
+
+export function productImage(product: Record<string, unknown>): string | null {
+  // Search Products (202502) normally omits images; the handler enriches
+  // from Get Product detail. Accept every plausible provider shape anyway.
+  const fromProduct = imageValueUrl(product.main_images)
+    ?? imageValueUrl(product.mainImages)
+    ?? imageValueUrl(product.images)
+    ?? imageValueUrl(product.image_urls)
+    ?? imageValueUrl(product.imageUrls)
+    ?? httpsUrl(product.image_url)
+    ?? httpsUrl(product.imageUrl)
+    ?? httpsUrl(product.thumbnail_url)
+    ?? httpsUrl(product.thumbnailUrl);
+  if (fromProduct) return fromProduct;
+  const skus = Array.isArray(product.skus) ? product.skus : [];
+  for (const skuValue of skus) {
+    const sku = record(skuValue);
+    if (!sku) continue;
+    const fromSku = imageValueUrl(sku.sku_img) ?? imageValueUrl(sku.skuImg)
+      ?? imageValueUrl(sku.image) ?? imageValueUrl(sku.images)
+      ?? httpsUrl(sku.image_url) ?? httpsUrl(sku.imageUrl);
+    if (fromSku) return fromSku;
+  }
+  return null;
 }
 
 function productStock(product: Record<string, unknown>): number | null {
@@ -215,6 +264,24 @@ export async function handleSellerProducts(
     const products = result.products
       .map(normalizeSellerProduct)
       .filter((product): product is NormalizedSellerProduct => product !== null);
+    if (dependencies.productDetail) {
+      // Enrich missing images from Get Product detail; a detail failure
+      // keeps the product listed with imageUrl null instead of failing all.
+      await Promise.all(products.map(async (product) => {
+        if (product.imageUrl) return;
+        try {
+          const detail = await dependencies.productDetail!({
+            accessToken,
+            shopCipher: shop.shop_cipher,
+            productId: product.id,
+            signal: request.signal,
+          });
+          product.imageUrl = productImage(detail);
+        } catch {
+          // Listing stays available without the image.
+        }
+      }));
+    }
 
     return json({
       connected: true,

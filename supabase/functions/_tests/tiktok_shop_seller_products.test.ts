@@ -126,4 +126,48 @@ describe('normalizeSellerProduct', () => {
     assert.equal(normalizeSellerProduct(null), null);
     assert.equal(normalizeSellerProduct({ title: 'sem id' }), null);
   });
+
+  it('reads the image from every plausible provider shape', () => {
+    const cases: Array<[Record<string, unknown>, string]> = [
+      [{ main_images: [{ urls: ['https://cdn.example.com/a.jpg'], thumb_urls: ['https://cdn.example.com/t.jpg'] }] }, 'https://cdn.example.com/a.jpg'],
+      [{ main_images: [{ thumb_urls: ['https://cdn.example.com/t.jpg'] }] }, 'https://cdn.example.com/t.jpg'],
+      [{ main_images: ['https://cdn.example.com/a.jpg'] }, 'https://cdn.example.com/a.jpg'],
+      [{ mainImages: [{ thumbUrls: ['https://cdn.example.com/t.jpg'] }] }, 'https://cdn.example.com/t.jpg'],
+      [{ images: ['https://cdn.example.com/a.jpg'] }, 'https://cdn.example.com/a.jpg'],
+      [{ images: [{ url: 'https://cdn.example.com/a.jpg' }] }, 'https://cdn.example.com/a.jpg'],
+      [{ image_urls: ['https://cdn.example.com/a.jpg'] }, 'https://cdn.example.com/a.jpg'],
+      [{ image_url: 'https://cdn.example.com/a.jpg' }, 'https://cdn.example.com/a.jpg'],
+      [{ imageUrl: 'https://cdn.example.com/a.jpg' }, 'https://cdn.example.com/a.jpg'],
+      [{ skus: [{ sku_img: { urls: ['https://cdn.example.com/sku.jpg'] } }] }, 'https://cdn.example.com/sku.jpg'],
+      [{ skus: [{ image: 'https://cdn.example.com/sku.jpg' }] }, 'https://cdn.example.com/sku.jpg'],
+      // Skips http/empty entries and keeps scanning for an https URL.
+      [{ main_images: [{ urls: ['http://example.com/x.jpg', ''] }, { urls: ['https://cdn.example.com/b.jpg'] }] }, 'https://cdn.example.com/b.jpg'],
+    ];
+    for (const [fields, expected] of cases) {
+      assert.equal(normalizeSellerProduct({ id: '123', ...fields })?.imageUrl, expected, JSON.stringify(fields));
+    }
+    assert.equal(normalizeSellerProduct({ id: '123', main_images: [] })?.imageUrl, null);
+    assert.equal(normalizeSellerProduct({ id: '123', image_url: 'http://example.com/x.jpg' })?.imageUrl, null);
+  });
+
+  it('enriches missing images from product detail and tolerates detail failure', async () => {
+    const searchWithoutImage = async () => ({
+      products: [{ id: '1729000000000000001', title: 'Sem imagem na busca', status: 'ACTIVATE', skus: [] }],
+      total_count: 1,
+    });
+    const enriched = await handleSellerProducts(request(), dependencies({
+      searchProducts: searchWithoutImage,
+      productDetail: async () => ({ main_images: [{ urls: ['https://cdn.example.com/detail.jpg'] }] }),
+    }));
+    const enrichedBody = await enriched.json() as { products: Array<{ imageUrl: string | null }> };
+    assert.equal(enrichedBody.products[0].imageUrl, 'https://cdn.example.com/detail.jpg');
+
+    const failed = await handleSellerProducts(request(), dependencies({
+      searchProducts: searchWithoutImage,
+      productDetail: async () => { throw new ShopApiError('unexpected_response'); },
+    }));
+    assert.equal(failed.status, 200);
+    const failedBody = await failed.json() as { products: Array<{ imageUrl: string | null }> };
+    assert.equal(failedBody.products[0].imageUrl, null);
+  });
 });

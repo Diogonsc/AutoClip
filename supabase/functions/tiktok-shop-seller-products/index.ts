@@ -121,6 +121,8 @@ Deno.serve(async (req) => {
       authorizedShops: (accessToken, signal) => sellerClient(accessToken).authorizedShops(signal),
       searchProducts: ({ accessToken, shopCipher, pageSize, pageToken, signal }) =>
         sellerClient(accessToken).searchProducts({ shopCipher, pageSize, pageToken, signal }),
+      productDetail: ({ accessToken, shopCipher, productId, signal }) =>
+        sellerClient(accessToken).getProduct(productId, shopCipher, signal),
     });
   } catch {
     response = json({ error: 'unavailable' }, 503);

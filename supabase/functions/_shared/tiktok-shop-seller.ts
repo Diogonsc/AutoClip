@@ -49,7 +49,13 @@ export class TikTokShopSellerClient {
     let token: string | undefined; const seen = new Set<string>();
     for (let page = 0; page < max; page++) { const result = await this.searchProducts({ ...input, pageToken: token }); yield result; token = result.next_page_token; if (!token || seen.has(token)) return; seen.add(token); }
   }
-  async getProduct(productId: unknown, shopCipher: string): Promise<never> { validProductId(productId); if (!shopCipher) throw new Error("shop_cipher is required"); throw new Error("Get Product endpoint is not confirmed for this application"); }
+  async getProduct(productId: unknown, shopCipher: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    const id = validProductId(productId);
+    if (!shopCipher) throw new Error("shop_cipher is required");
+    // Search Products does not return images; Get Product detail carries
+    // main_images (urls/thumb_urls). Scope: seller.product.basic.
+    return this.request("GET", `/product/202309/products/${id}`, { shop_cipher: shopCipher }, "", signal);
+  }
   private async request(method: "GET" | "POST", path: string, extra: Record<string,string>, body: string, signal?: AbortSignal): Promise<Record<string,any>> {
     if (signal?.aborted) throw new ShopApiError("cancelled"); const params = { app_key: this.config.appKey, timestamp: String(Math.floor(this.now() / 1000)), ...extra }; const url = new URL(path, this.host);
     for (const [key, value] of Object.entries({ ...params, sign: await signSellerRequest(this.config.appSecret, path, params, body) })) url.searchParams.set(key, value);
