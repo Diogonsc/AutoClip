@@ -11,7 +11,10 @@ import {
   decryptSellerCredentialWithKeyring,
   importSellerCredentialKeyringFromEnvironment,
 } from '../_shared/tiktok-shop-seller-crypto.ts';
-import { saveSellerAuthorizedShops, type SellerOAuthRpcClient } from '../_shared/tiktok-shop-seller-persistence.ts';
+import { createSellerRefreshStore, saveSellerAuthorizedShops, type SellerOAuthRpcClient } from '../_shared/tiktok-shop-seller-persistence.ts';
+import { refreshSellerCredentials } from '../_shared/tiktok-shop-seller-refresh.ts';
+import { sellerTokenRequest } from '../_shared/tiktok-shop-seller-oauth.ts';
+import { SELLER_REQUIRED_SCOPES } from '../_shared/tiktok-shop-seller-flow.ts';
 import { handleSellerProducts } from '../_shared/tiktok-shop-seller-products.ts';
 import { createSellerObservability, createSellerPersistentTelemetrySink, sellerOperationHeaders } from '../_shared/tiktok-shop-seller-observability.ts';
 
@@ -88,6 +91,32 @@ Deno.serve(async (req) => {
           encryptionKeyId: (result.data.encryption_key_id as string | null) ?? null,
           keyVersion: result.data.encryption_key_version as number,
         };
+      },
+      refreshCredential: async ({ workspaceId, connectionId, accessExpiresAt, signal }) => {
+        const keyring = await importSellerCredentialKeyringFromEnvironment({
+          activeKeyId: envOptional('TIKTOK_SHOP_SELLER_ACTIVE_KEY_ID'),
+          keyringJson: envOptional('TIKTOK_SHOP_SELLER_KEYRING'),
+          legacyKey: envOptional('TIKTOK_SHOP_SELLER_TOKEN_ENCRYPTION_KEY'),
+        });
+        return refreshSellerCredentials({
+          enabled: isTikTokShopEnabled(),
+          connectionId,
+          workspaceId,
+          accessExpiresAt,
+          keyring,
+          store: createSellerRefreshStore(sellerRpc),
+          marginMs: 5 * 60_000,
+          signal,
+          observability,
+          refresh: (refreshToken, refreshSignal) => sellerTokenRequest('refresh', {
+            appKey: env('TIKTOK_SHOP_APP_KEY'),
+            appSecret: env('TIKTOK_SHOP_APP_SECRET'),
+            value: refreshToken,
+            requiredScopes: [...SELLER_REQUIRED_SCOPES],
+            signal: refreshSignal,
+            observability,
+          }),
+        });
       },
       decryptAccessToken: async ({ workspaceId, connectionId, credential }) => {
         const keyring = await importSellerCredentialKeyringFromEnvironment({

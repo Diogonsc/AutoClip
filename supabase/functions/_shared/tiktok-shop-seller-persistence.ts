@@ -1,5 +1,6 @@
 import type { SellerOAuthClaim, SellerOAuthPersistence } from './tiktok-shop-seller-flow.ts';
 import type { SellerShop } from './tiktok-shop-seller.ts';
+import type { SellerRefreshLease, SellerRefreshStore } from './tiktok-shop-seller-refresh.ts';
 
 type RpcResult<T> = { data: T | null; error: { message?: string } | null };
 
@@ -94,4 +95,108 @@ export async function saveSellerAuthorizedShops(
   });
   if (result.error || typeof result.data !== 'number') persistenceFailure();
   return result.data;
+}
+
+
+type RefreshLeaseRow = {
+  state?: unknown;
+  workspace_id?: unknown;
+  seller_open_id?: unknown;
+  credential_version?: unknown;
+  fencing_token?: unknown;
+};
+
+type RefreshCredentialRow = {
+  workspace_id?: unknown;
+  seller_open_id?: unknown;
+  refresh_ciphertext?: unknown;
+  credential_version?: unknown;
+  encryption_key_version?: unknown;
+  encryption_key_id?: unknown;
+};
+
+/**
+ * Service-role adapter for the credential refresh RPCs (lease + fencing).
+ * complete uses the v2 contract so the new encryption_key_id is persisted.
+ */
+export function createSellerRefreshStore(backendClient: SellerOAuthRpcClient): SellerRefreshStore {
+  return {
+    async acquire(connectionId, workerId): Promise<SellerRefreshLease> {
+      const result = await backendClient.rpc<RefreshLeaseRow>('acquire_seller_credential_refresh', {
+        p_connection: connectionId,
+        p_worker: workerId,
+      });
+      const row = result.data;
+      if (result.error || !row || typeof row.state !== 'string') persistenceFailure();
+      if (row.state === 'BUSY' || row.state === 'REAUTH_REQUIRED') return { state: row.state };
+      if (
+        row.state !== 'ACQUIRED'
+        || typeof row.workspace_id !== 'string'
+        || typeof row.seller_open_id !== 'string'
+        || typeof row.credential_version !== 'number'
+        || typeof row.fencing_token !== 'number'
+      ) persistenceFailure();
+      return {
+        state: 'ACQUIRED',
+        workspaceId: row.workspace_id,
+        sellerOpenId: row.seller_open_id,
+        credentialVersion: row.credential_version,
+        fencingToken: row.fencing_token,
+      };
+    },
+
+    async read(connectionId, workerId, fencingToken) {
+      const result = await backendClient.rpc<RefreshCredentialRow>('read_seller_refresh_credential', {
+        p_connection: connectionId,
+        p_worker: workerId,
+        p_fencing: fencingToken,
+      });
+      const row = result.data;
+      if (
+        result.error || !row
+        || typeof row.workspace_id !== 'string'
+        || typeof row.seller_open_id !== 'string'
+        || typeof row.refresh_ciphertext !== 'string'
+        || typeof row.credential_version !== 'number'
+        || typeof row.encryption_key_version !== 'number'
+        || (row.encryption_key_id !== null && row.encryption_key_id !== undefined && typeof row.encryption_key_id !== 'string')
+      ) persistenceFailure();
+      return {
+        workspaceId: row.workspace_id,
+        sellerOpenId: row.seller_open_id,
+        refreshCiphertext: row.refresh_ciphertext,
+        credentialVersion: row.credential_version,
+        keyVersion: row.encryption_key_version,
+        encryptionKeyId: (row.encryption_key_id as string | null | undefined) ?? null,
+      };
+    },
+
+    async complete(input) {
+      const result = await backendClient.rpc<boolean>('complete_seller_credential_refresh_v2', {
+        p_connection: input.connectionId,
+        p_worker: input.workerId,
+        p_fencing: input.fencingToken,
+        p_version: input.credentialVersion,
+        p_key_id: input.encryptionKeyId,
+        p_enc_access: input.accessCiphertext,
+        p_enc_refresh: input.refreshCiphertext,
+        p_access_exp: input.accessExpiresAt,
+        p_refresh_exp: input.refreshExpiresAt,
+      });
+      if (result.error || typeof result.data !== 'boolean') persistenceFailure();
+      return result.data;
+    },
+
+    async fail(input) {
+      const result = await backendClient.rpc<boolean>('fail_seller_credential_refresh', {
+        p_connection: input.connectionId,
+        p_worker: input.workerId,
+        p_fencing: input.fencingToken,
+        p_version: input.credentialVersion,
+        p_reason: input.reason,
+        p_reauth: true,
+      });
+      if (result.error) persistenceFailure();
+    },
+  };
 }
