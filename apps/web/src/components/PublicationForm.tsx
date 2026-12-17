@@ -10,7 +10,9 @@ import {
   buildShopJobFields,
   formatCommission,
   isValidAnchorTitle,
+  productOriginLabel,
   sanitizeAnchorTitle,
+  sellerProducts,
   SHOP_ANCHOR_TITLE_MAX,
 } from "../lib/affiliateShop";
 import {
@@ -140,10 +142,9 @@ export default function PublicationForm({
     .filter((m): m is MediaAsset => Boolean(m));
   const selectedChannel = (channels.data ?? []).find((c) => c.id === channelId);
   const selectedMedia = readyMedia.find((m) => m.id === mediaId);
-  // Só produtos da conexão de afiliado ativa do canal selecionado podem
-  // entrar no job (mesma regra do trigger no banco). Produtos Seller da
-  // própria loja não entram aqui: eles não vivem em tiktok_shop_products
-  // nem passam pelo pipeline de publicação de afiliado.
+  // Afiliado: só da conexão ativa do canal. Seller: produtos da própria
+  // loja do workspace. Mesma regra do trigger no banco; origem gravada
+  // em tiktok_shop_products.origin.
   const channelAffiliateProducts = channelId
     ? affiliateProductsForChannel(
         affiliateProducts.data ?? [],
@@ -151,7 +152,9 @@ export default function PublicationForm({
         channelId,
       )
     : [];
-  const selectedShopProduct = channelAffiliateProducts.find(
+  const ownShopProducts = sellerProducts(affiliateProducts.data ?? []);
+  const cartProducts = [...ownShopProducts, ...channelAffiliateProducts];
+  const selectedShopProduct = cartProducts.find(
     (p) => p.id === shopProductId,
   );
   const shopProductUnavailable = Boolean(shopProductId) && !selectedShopProduct;
@@ -357,7 +360,7 @@ export default function PublicationForm({
       );
     if (shopProductId && shopProductUnavailable)
       return setLocalError(
-        "O produto selecionado não está mais disponível para este canal (conexão de afiliado inativa ou produto de outro canal). Reconecte o afiliado na tela TikTok Shop ou remova o produto.",
+        "O produto selecionado não está mais disponível (conexão inativa ou produto de outro canal). Reconecte na tela TikTok Shop ou remova o produto.",
       );
     if (shopProductId && !isValidAnchorTitle(shopAnchorTitle))
       return setLocalError(
@@ -492,11 +495,13 @@ export default function PublicationForm({
                   setPrivacy("");
                   // Produto de afiliado é por canal: limpa se não pertencer
                   // à conexão ativa do novo canal.
-                  const stillAvailable = affiliateProductsForChannel(
-                    affiliateProducts.data ?? [],
-                    affiliateConnections.data ?? [],
-                    nextId,
-                  ).some((p) => p.id === shopProductId);
+                  const stillAvailable =
+                    sellerProducts(affiliateProducts.data ?? []).some((p) => p.id === shopProductId) ||
+                    affiliateProductsForChannel(
+                      affiliateProducts.data ?? [],
+                      affiliateConnections.data ?? [],
+                      nextId,
+                    ).some((p) => p.id === shopProductId);
                   if (!stillAvailable) {
                     setShopProductId("");
                     setShopAnchorTitle("");
@@ -641,43 +646,44 @@ export default function PublicationForm({
               Produto com carrinho (opcional)
             </legend>
             <p className="m-0 text-sm text-muted-foreground">
-              Sem produto, é um post comum. Com produto de afiliado, o vídeo
-              sai com o carrinho laranja e a sua comissão. Produtos da sua
-              própria loja (Seller) ainda não entram neste seletor.
+              Sem produto, é um post comum. Com produto da sua loja ou de
+              afiliado, o vídeo sai com o carrinho laranja vinculado ao
+              produto (afiliado gera comissão para você).
             </p>
             {!channelId ? (
               <p className="m-0 text-sm text-muted-foreground">
-                Selecione um canal para ver os produtos de afiliado dele.
+                Selecione um canal para ver os produtos dele.
               </p>
             ) : affiliateLoading ? (
               <p className="m-0 text-sm text-muted-foreground" role="status">
-                Carregando produtos de afiliado…
+                Carregando produtos da loja e de afiliado…
               </p>
-            ) : channelAffiliateProducts.length === 0 &&
+            ) : cartProducts.length === 0 &&
               !shopProductUnavailable ? (
               <p className="m-0 text-sm text-muted-foreground">
-                Nenhum produto de afiliado sincronizado para este canal.
-                Conecte e sincronize na tela TikTok Shop, seção Afiliado.
+                Nenhum produto sincronizado. Na tela TikTok Shop: conecte
+                sua loja (Seller) para listar os produtos dela, ou conecte
+                a conta de criador e sincronize os de afiliado. Se a conta
+                ainda não é criadora TikTok Shop, cadastre-se como criador
+                no app do TikTok antes de conectar.
               </p>
             ) : (
               <>
-                <Field label="Produto de afiliado">
+                <Field label="Produto (minha loja ou afiliado)">
                   <SelectField
                     value={shopProductId || "__none__"}
                     placeholder="Sem produto (post comum)"
                     options={[
                       { value: "__none__", label: "Sem produto (post comum)" },
-                      ...channelAffiliateProducts.map((p) => {
-                        const commission = formatCommission(
+                      ...cartProducts.map((p) => {
+                        const commission = p.origin === "SELLER" ? null : formatCommission(
                           p.commission_rate,
                           p.commission_amount,
                           p.currency,
                         );
                         return {
                           value: p.id,
-                          label: commission
-                            ? `${p.title} — comissão ${commission}`
-                            : p.title,
+                          label: `[${productOriginLabel(p)}] ${p.title}${commission ? ` — comissão ${commission}` : ""}`,
                         };
                       }),
                       ...(shopProductUnavailable
@@ -695,7 +701,7 @@ export default function PublicationForm({
                         setShopAnchorTitle("");
                         return;
                       }
-                      const product = channelAffiliateProducts.find(
+                      const product = cartProducts.find(
                         (p) => p.id === value,
                       );
                       setShopProductId(value);

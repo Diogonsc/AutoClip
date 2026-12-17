@@ -190,7 +190,16 @@ export function affiliateProductsForChannel(
 ): TikTokShopProduct[] {
   const connection = connectionForChannel(connections, channelId);
   if (!connection || connection.connection_status !== "CONNECTED") return [];
-  return products.filter((p) => p.connection_id === connection.id);
+  return products.filter((p) => p.origin !== "SELLER" && p.connection_id === connection.id);
+}
+
+/** Produtos da própria loja (Seller) do workspace, para o mesmo seletor. */
+export function sellerProducts(products: TikTokShopProduct[]): TikTokShopProduct[] {
+  return products.filter((p) => p.origin === "SELLER");
+}
+
+export function productOriginLabel(p: TikTokShopProduct): string {
+  return p.origin === "SELLER" ? "Minha loja" : "Afiliado";
 }
 
 /**

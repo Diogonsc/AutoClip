@@ -43,7 +43,7 @@ const product = (overrides: Partial<TikTokShopProduct>): TikTokShopProduct => ({
   commission_rate: 0.1,
   commission_amount: 4.99,
   availability: null,
-  synced_at: "2026-12-17T00:00:00.000Z",
+  synced_at: "2026-12-17T00:00:00.000Z", origin: "AFFILIATE", seller_shop_id: null,
   ...overrides,
 });
 
