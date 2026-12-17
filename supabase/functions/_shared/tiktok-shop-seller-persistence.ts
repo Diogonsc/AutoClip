@@ -1,4 +1,5 @@
 import type { SellerOAuthClaim, SellerOAuthPersistence } from './tiktok-shop-seller-flow.ts';
+import type { SellerShop } from './tiktok-shop-seller.ts';
 
 type RpcResult<T> = { data: T | null; error: { message?: string } | null };
 
@@ -69,4 +70,28 @@ export function createSellerOAuthPersistence(
       if (result.error || result.data !== input.connectionId) persistenceFailure();
     },
   };
+}
+
+/**
+ * Persists authorized shops (id + cipher) through the service-role RPC.
+ * The cipher is a backend-only routing value and never reaches the browser.
+ */
+export async function saveSellerAuthorizedShops(
+  backendClient: SellerOAuthRpcClient,
+  workspaceId: string,
+  connectionId: string,
+  shops: SellerShop[],
+): Promise<number> {
+  const result = await backendClient.rpc<number>('upsert_seller_authorized_shops', {
+    p_workspace: workspaceId,
+    p_connection: connectionId,
+    p_shops: shops.map((shop) => ({
+      shop_id: shop.shop_id,
+      shop_cipher: shop.shop_cipher,
+      shop_name: shop.name ?? null,
+      region: shop.region ?? null,
+    })),
+  });
+  if (result.error || typeof result.data !== 'number') persistenceFailure();
+  return result.data;
 }

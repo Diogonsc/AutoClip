@@ -66,3 +66,6 @@ verify_jwt = false # valida JWT, vínculo ao workspace e autoria antes de promov
 
 [functions.video-worker-api]
 verify_jwt = false # HMAC dedicado + timestamp + nonce; credencial worker não é service_role
+
+[functions.tiktok-shop-seller-products]
+verify_jwt = false # valida JWT explicitamente; conexão lida com RLS do usuário, credencial só no backend
