@@ -1,4 +1,5 @@
--- pgTAP: historical Shop jobs stay stored and are ineligible for both claims.
+-- pgTAP: com o afiliado reativado (20261217000001), jobs Shop voltam a ser
+-- reivindicáveis e o trigger valida o produto de afiliado.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(7);
@@ -54,18 +55,18 @@ select is((select count(*) from public.publication_jobs where id in
   2::bigint, 'both legacy Shop jobs remain stored');
 
 select is((select count(*) from public.claim_publication_jobs(20, 'gate3196-pgTAP')),
-  1::bigint, 'publication claim returns only the eligible Login Kit job');
+  2::bigint, 'publication claim returns Shop and Login Kit jobs');
 
 select is((select status::text || ':' || attempt_count::text from public.publication_jobs
   where id = (select shop_publish_id from shop_job_ctx)),
-  'SCHEDULED:0', 'Shop publish job remains unclaimed with attempt count unchanged');
+  'PROCESSING:1', 'Shop publish job is claimed with attempt counted');
 
 select is((select count(*) from public.claim_polling_jobs(20, 'gate3196-pgTAP')),
-  0::bigint, 'polling claim does not return a Shop job');
+  1::bigint, 'polling claim returns the Shop job');
 
-select is((select status::text || ':' || coalesce(locked_at::text, 'null') from public.publication_jobs
+select ok((select status = 'PROCESSING' and locked_at is not null from public.publication_jobs
   where id = (select shop_poll_id from shop_job_ctx)),
-  'PROCESSING:null', 'Shop polling job remains preserved and unlocked');
+  'Shop polling job is claimed for status reconciliation');
 
 select is((select status::text from public.publication_jobs
   where id = (select login_publish_id from shop_job_ctx)),
@@ -75,7 +76,7 @@ select throws_ok($$
   update public.publication_jobs
      set shop_product_id = gen_random_uuid(), shop_anchor_title = 'Synthetic'
    where id = (select login_publish_id from shop_job_ctx)
-$$, '55000', null, 'trigger rejects Shop metadata on a valid media job');
+$$, 'P0001', null, 'trigger rejects Shop product outside a connected affiliate account');
 
 select * from finish();
 rollback;

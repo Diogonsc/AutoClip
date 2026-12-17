@@ -30,7 +30,8 @@ async function request(path: string, access: string, method: "GET" | "POST", bod
   url.search = new URLSearchParams({ ...params, sign: await sign(path, params, form ? "" : body ?? "") }).toString();
   const res = await fetch(url, { method, headers: { "x-tts-access-token": access, ...(form ? {} : { "Content-Type": "application/json" }) }, body: form ?? body });
   const payload = await res.json().catch(() => null) as { code?: number; message?: string; data?: Record<string, unknown> } | null;
-  if (!res.ok || payload?.code !== 0 || !payload.data) throw new Error(payload?.message ?? `TikTok Shop HTTP ${res.status}`);
+  // Mensagem genérica: o texto do provedor não vai para o job nem para a tela.
+  if (!res.ok || payload?.code !== 0 || !payload.data) throw new Error("O TikTok Shop recusou a publicação com produto. Verifique a aprovação do app, a conta de afiliado e o produto.");
   return payload.data;
 }
 
@@ -88,7 +89,8 @@ Deno.serve(async (req) => {
       if (productError || connectionError || !connection) throw new Error("Conexão Shop não encontrada para o vídeo.");
       const data = await request(`/affiliate_creator/202509/videos/${encodeURIComponent(input.video_id)}/status`, await token(connection, connection.id), "GET");
       const video = data.video as Record<string, unknown> | undefined;
-      return json({ status: typeof video?.status === "string" ? video.status : typeof data.status === "string" ? data.status : "PROCESSING", reason: typeof video?.fail_reason === "string" ? video.fail_reason : undefined });
+      // Sem repassar fail_reason do provedor: o worker usa a mensagem genérica.
+      return json({ status: typeof video?.status === "string" ? video.status : typeof data.status === "string" ? data.status : "PROCESSING" });
     }
     return json({ error: "invalid_request" }, 400);
   } catch (error) { return json({ error: "shop_publish_failed", message: error instanceof Error ? error.message : "Falha na publicação Shop." }, 502); }

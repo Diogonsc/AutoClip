@@ -14,8 +14,52 @@ import type {
   PublicationBatchSummary,
   PublicationStatus,
   SaasOverview,
+  TikTokShopConnection,
+  TikTokShopProduct,
   WorkspaceSettings,
 } from "./types";
+
+/**
+ * Conexões de afiliado do workspace. A tabela guarda tokens cifrados e não
+ * é legível pelo navegador: a leitura passa pela RPC
+ * `list_tiktok_shop_connections`, que devolve só o resumo seguro.
+ */
+export function useAffiliateConnections(workspaceId: string, enabled = true) {
+  return useQuery({
+    queryKey: ["affiliate-connections", workspaceId],
+    enabled: enabled && Boolean(workspaceId),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc(
+        "list_tiktok_shop_connections",
+        { p_workspace: workspaceId },
+      );
+      if (error) throw toError(error);
+      return (data ?? []) as unknown as TikTokShopConnection[];
+    },
+  });
+}
+
+/**
+ * Produtos de afiliado sincronizados. Colunas explícitas, sem `raw`
+ * (payload bruto do provedor não vai para o navegador).
+ */
+export function useAffiliateProducts(workspaceId: string, enabled = true) {
+  return useQuery({
+    queryKey: ["affiliate-products", workspaceId],
+    enabled: enabled && Boolean(workspaceId),
+    queryFn: async () =>
+      unwrap(
+        await supabase
+          .from("tiktok_shop_products")
+          .select(
+            "id, workspace_id, connection_id, external_product_id, title, description, image_url, detail_url, promotion_url, currency, price, commission_rate, commission_amount, availability, synced_at",
+          )
+          .eq("workspace_id", workspaceId)
+          .order("synced_at", { ascending: false })
+          .limit(500),
+      ) as unknown as TikTokShopProduct[],
+  });
+}
 
 export function useAccountGroups(workspaceId: string) {
   return useQuery({
