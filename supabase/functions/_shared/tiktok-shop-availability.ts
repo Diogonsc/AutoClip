@@ -1,10 +1,9 @@
 /**
- * Hard deny for the initial Login Kit + Content Posting launch.
- * Re-enable only with a reviewed code change after separate homologation and
- * explicit owner authorization; no request, database row, or client config can
- * change this decision.
+ * Seller homologation enabled by explicit owner authorization on 2026-12-17,
+ * after the development shop authorization succeeded in Partner Center.
+ * No request, database row, or client config can change this decision.
  */
-export const TIKTOK_SHOP_ENABLED = false;
+export const TIKTOK_SHOP_ENABLED = true;
 
 export function isTikTokShopEnabled(): boolean {
   return TIKTOK_SHOP_ENABLED;

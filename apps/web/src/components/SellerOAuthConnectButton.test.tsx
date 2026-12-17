@@ -7,9 +7,11 @@ import {
 } from "./SellerOAuthConnectButton";
 
 describe("SellerOAuthConnectButton", () => {
-  it("is neither rendered nor actionable while TikTok Shop is fail-closed", () => {
-    expect(SELLER_OAUTH_UI_ENABLED).toBe(false);
+  it("renders the connect button while Seller homologation is enabled", () => {
+    expect(SELLER_OAUTH_UI_ENABLED).toBe(true);
     expect(renderToStaticMarkup(<SellerOAuthConnectButton workspaceId="00000000-0000-4000-8000-000000000001" canManageWorkspace />))
+      .toContain("Conectar loja TikTok Shop");
+    expect(renderToStaticMarkup(<SellerOAuthConnectButton workspaceId="00000000-0000-4000-8000-000000000001" />))
       .toBe("");
   });
 

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isTikTokShopEnabled, tikTokShopUnavailableResponse } from '../_shared/tiktok-shop-availability.ts';
 
-test('TikTok Shop availability is hard-disabled pending homologation and owner authorization', () => {
-  assert.equal(isTikTokShopEnabled(), false);
+test('TikTok Shop availability is enabled for Seller homologation by owner authorization', () => {
+  assert.equal(isTikTokShopEnabled(), true);
 });
 
 test('disabled Shop response is generic, uncached, and not an authentication oracle', async () => {

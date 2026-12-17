@@ -5,7 +5,7 @@ import { supabase } from "../lib/supabase";
 
 // Deliberately duplicated as a compile-time client guard. The backend guard in
 // tiktok-shop-availability.ts is authoritative and must be enabled separately.
-export const SELLER_OAUTH_UI_ENABLED = false;
+export const SELLER_OAUTH_UI_ENABLED = true;
 const SELLER_AUTHORIZE_ORIGIN = "https://services.tiktokshop.com";
 
 /** Rejects a compromised/proxied Function response before browser navigation. */
