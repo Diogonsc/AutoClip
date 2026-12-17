@@ -50,6 +50,17 @@ export type SellerOAuthStartDependencies = {
 export type SellerOAuthCallbackDependencies = {
   enabled: boolean;
   persistence: SellerOAuthPersistence;
+  /**
+   * Best-effort shop sync after the credential is saved. A failure here must
+   * never undo a completed authorization; the products endpoint re-syncs on
+   * demand when seller_shops is empty.
+   */
+  syncAuthorizedShops?: (input: {
+    workspaceId: string;
+    connectionId: string;
+    accessToken: string;
+    signal?: AbortSignal;
+  }) => Promise<number>;
   exchangeCode(code: string, signal?: AbortSignal): Promise<SellerTokens>;
   encryptionKey?: CryptoKey;
   keyring?: SellerCredentialKeyring;
@@ -114,7 +125,7 @@ export async function completeSellerOAuthCallback(
   query: { state?: string | null; code?: string | null; error?: string | null },
   dependencies: SellerOAuthCallbackDependencies,
   signal?: AbortSignal,
-): Promise<{ connectionId: string }> {
+): Promise<{ connectionId: string; shopsSynced?: number }> {
   requireEnabled(dependencies.enabled);
   dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'started', stage: 'callback_received' });
   if (!query.state) {
@@ -172,8 +183,24 @@ export async function completeSellerOAuthCallback(
       encryptionKeyId: encrypted[0].keyId,
     });
     dependencies.observability?.emit({ operation: 'credential_persist', outcome: 'succeeded', stage: 'persistence_completed' });
+    let shopsSynced: number | undefined;
+    if (dependencies.syncAuthorizedShops) {
+      try {
+        shopsSynced = await dependencies.syncAuthorizedShops({
+          workspaceId: claimed.workspaceId,
+          connectionId,
+          accessToken: tokens.accessToken,
+          signal,
+        });
+        dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'succeeded', count: shopsSynced });
+      } catch (error) {
+        // The authorization and credential are already saved. Shop sync is
+        // retried on demand by the products endpoint; never fail the callback.
+        dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'failed', category: classifySellerFailure(error), count: 0 });
+      }
+    }
     dependencies.observability?.emit({ operation: 'oauth_callback', outcome: 'succeeded', stage: 'authorization_completed' });
-    return { connectionId };
+    return { connectionId, ...(shopsSynced === undefined ? {} : { shopsSynced }) };
   } catch (error) {
     // State stays terminal after a remote or persistence failure; it is never replayable.
     await dependencies.persistence.failState(claimed.id).catch(() => undefined);

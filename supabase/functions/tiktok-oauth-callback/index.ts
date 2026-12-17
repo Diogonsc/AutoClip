@@ -8,7 +8,8 @@ import { isTikTokShopEnabled } from '../_shared/tiktok-shop-availability.ts';
 import { sellerTokenRequest } from '../_shared/tiktok-shop-seller-oauth.ts';
 import { importSellerCredentialKeyringFromEnvironment } from '../_shared/tiktok-shop-seller-crypto.ts';
 import { completeSellerOAuthCallback, SELLER_REQUIRED_SCOPES } from '../_shared/tiktok-shop-seller-flow.ts';
-import { createSellerOAuthPersistence, type SellerOAuthRpcClient } from '../_shared/tiktok-shop-seller-persistence.ts';
+import { createSellerOAuthPersistence, saveSellerAuthorizedShops, type SellerOAuthRpcClient } from '../_shared/tiktok-shop-seller-persistence.ts';
+import { TikTokShopSellerClient } from '../_shared/tiktok-shop-seller.ts';
 import { routeSharedTikTokOAuthCallback, type SharedTikTokOAuthParams } from '../_shared/tiktok-shared-oauth-router.ts';
 import { sellerOAuthCallbackResponse } from '../_shared/tiktok-shared-oauth-response.ts';
 import { classifySharedTikTokOAuthState, type SharedOAuthStateDatabase } from '../_shared/tiktok-shared-oauth-classifier.ts';
@@ -128,6 +129,15 @@ Deno.serve(async (req) => {
           persistence,
           keyring,
           observability,
+          syncAuthorizedShops: async ({ workspaceId, connectionId, accessToken, signal: syncSignal }) => {
+            const client = new TikTokShopSellerClient({
+              appKey: env('TIKTOK_SHOP_APP_KEY'),
+              appSecret: env('TIKTOK_SHOP_APP_SECRET'),
+              accessToken,
+            });
+            const shops = await client.authorizedShops(syncSignal);
+            return saveSellerAuthorizedShops(sellerRpc, workspaceId, connectionId, shops);
+          },
           exchangeCode: (code, requestSignal) => sellerTokenRequest('exchange', {
             appKey: env('TIKTOK_SHOP_APP_KEY'),
             appSecret: env('TIKTOK_SHOP_APP_SECRET'),

@@ -217,4 +217,32 @@ describe('local Seller OAuth flow', () => {
     assert.equal(exchanged, false);
     assert.equal(store.failed.length, 0);
   });
+
+  it('syncs authorized shops after saving the credential', async () => {
+    const store = new Store();
+    const result = await completeSellerOAuthCallback({ state: 's', code: 'code' }, {
+      enabled: true, persistence: store, encryptionKey: key,
+      exchangeCode: async () => tokens,
+      syncAuthorizedShops: async ({ workspaceId, accessToken }) => {
+        assert.equal(workspaceId, workspaceA);
+        assert.equal(accessToken, tokens.accessToken);
+        return 1;
+      },
+    });
+    assert.equal(result.shopsSynced, 1);
+    assert.equal(store.completed.length, 1);
+    assert.deepEqual(store.failed, []);
+  });
+
+  it('keeps the authorization when shop sync fails', async () => {
+    const store = new Store();
+    const result = await completeSellerOAuthCallback({ state: 's', code: 'code' }, {
+      enabled: true, persistence: store, encryptionKey: key,
+      exchangeCode: async () => tokens,
+      syncAuthorizedShops: async () => { throw new Error('provider unavailable'); },
+    });
+    assert.equal(result.shopsSynced, undefined);
+    assert.equal(store.completed.length, 1);
+    assert.deepEqual(store.failed, []);
+  });
 });
