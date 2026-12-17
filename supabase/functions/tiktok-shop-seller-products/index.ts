@@ -35,6 +35,7 @@ Deno.serve(async (req) => {
   }
 
   let response: Response;
+  const reqClone = req.clone();
   try {
     const service = serviceClient();
     const sellerRpc: SellerOAuthRpcClient = {
@@ -162,7 +163,7 @@ Deno.serve(async (req) => {
           shops?: Array<{ shop_id?: string }>;
           products?: Array<{ id: string; title: string; status: string | null; priceAmount: string | null; priceCurrency: string | null; imageUrl: string | null }>;
         };
-        const reqBody = await req.clone().json().catch(() => null) as { workspace_id?: string } | null;
+        const reqBody = await reqClone.json().catch(() => null) as { workspace_id?: string } | null;
         const workspaceId = reqBody?.workspace_id;
         if (workspaceId && body.products?.length) {
           for (const p of body.products) {
