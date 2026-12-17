@@ -23,6 +23,7 @@ const ChannelsPage = lazy(() => import("./pages/ChannelsPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage"));
 const MediaPage = lazy(() => import("./pages/MediaPage"));
+const VideoEditorPage = lazy(() => import("./pages/VideoEditorPage"));
 const MembersPage = lazy(() => import("./pages/MembersPage"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const PublicationsPage = lazy(() => import("./pages/PublicationsPage"));
@@ -96,6 +97,7 @@ export default function App() {
           <Route path="canais" element={<ChannelsPage />} />
           <Route path="tiktok-shop" element={<TikTokShopPage />} />
           <Route path="biblioteca" element={<MediaPage />} />
+          <Route path="editor" element={<VideoEditorPage />} />
           <Route path="publicacoes" element={<PublicationsPage />} />
           <Route path="lotes" element={<BatchesPage />} />
           <Route path="calendario" element={<CalendarPage />} />

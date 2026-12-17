@@ -48,6 +48,7 @@ const USER_GROUPS: NavGroup[] = [
       { to: "/canais", label: "Canais", icon: Radio },
       { to: "/tiktok-shop", label: "TikTok Shop", icon: Store },
       { to: "/biblioteca", label: "Biblioteca de vídeos", icon: Library },
+      { to: "/editor", label: "Editor de vídeo", icon: Clapperboard },
     ],
   },
   {

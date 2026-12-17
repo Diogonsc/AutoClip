@@ -43,7 +43,7 @@ const product: TikTokShopProduct = {
   commission_rate: 0.15,
   commission_amount: 29.99,
   availability: "ACTIVATE",
-  synced_at: "2026-12-17T12:00:00.000Z",
+  synced_at: "2026-12-17T12:00:00.000Z", origin: "AFFILIATE", seller_shop_id: null,
 };
 
 function render(overrides: Partial<AffiliatePanelViewProps> = {}) {

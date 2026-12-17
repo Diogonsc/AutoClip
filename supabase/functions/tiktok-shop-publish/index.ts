@@ -44,13 +44,19 @@ Deno.serve(async (req) => {
     if (input?.action === "publish" && input.job_id) {
       const { data: job, error: jobError } = await sb.from("publication_jobs").select("id,workspace_id,channel_id,media_asset_id,caption,shop_product_id,shop_anchor_title,shop_is_ai_generated,shop_video_id,shop_publish_started_at").eq("id", input.job_id).single();
       if (jobError || !job) throw new Error("Publicação não encontrada.");
-      if (!job?.shop_product_id || !job.shop_anchor_title) throw new Error("Publicação sem produto afiliado.");
+      if (!job?.shop_product_id || !job.shop_anchor_title) throw new Error("Publicação sem produto vinculado.");
       if (job.shop_video_id) return json({ video_id: job.shop_video_id });
       if (job.shop_publish_started_at) return json({ error: "shop_publish_reconciliation_required" }, 409);
       const { data: media, error: mediaError } = await sb.from("media_assets").select("id,workspace_id,storage_key,status,mime_type,file_size_bytes,validation_status,checksum_sha256").eq("id", job.media_asset_id).eq("workspace_id", job.workspace_id).maybeSingle();
       if (mediaError || !media || media.status !== "READY" || media.validation_status !== "VALIDATED" || !media.checksum_sha256 || !media.storage_key) throw new Error("Mídia autorizada não está validada para esta publicação.");
-      const { data: product, error: productError } = await sb.from("tiktok_shop_products").select("external_product_id,connection_id,workspace_id").eq("id", job.shop_product_id).eq("workspace_id", job.workspace_id).maybeSingle();
-      const { data: connection, error: connectionError } = product ? await sb.from("tiktok_shop_connections").select("*").eq("id", product.connection_id).eq("workspace_id", job.workspace_id).eq("channel_id", job.channel_id).eq("connection_status", "CONNECTED").maybeSingle() : { data: null, error: null };
+      const { data: product, error: productError } = await sb.from("tiktok_shop_products").select("external_product_id,connection_id,workspace_id,origin").eq("id", job.shop_product_id).eq("workspace_id", job.workspace_id).maybeSingle();
+      // Afiliado: conexão do produto. Seller (própria loja): publica pela
+      // conta de criador conectada do canal, com o mesmo vínculo de produto.
+      const connQuery = sb.from("tiktok_shop_connections").select("*").eq("workspace_id", job.workspace_id).eq("channel_id", job.channel_id).eq("connection_status", "CONNECTED");
+      const { data: connection, error: connectionError } = product
+        ? await (product.origin === "SELLER" || !product.connection_id ? connQuery : connQuery.eq("id", product.connection_id)).maybeSingle()
+        : { data: null, error: null };
+      if (product?.origin === "SELLER" && !connection) throw new Error("Produto da sua loja: conecte também a conta de criador deste canal na tela TikTok Shop para publicar com o carrinho.");
       if (productError || connectionError || !product || !connection) throw new Error("Produto ou conexão TikTok Shop indisponível para este workspace e canal.");
       const { data: file, error: downloadError } = await sb.storage.from("media").download(media.storage_key);
       if (downloadError || !file) throw new Error("Vídeo autorizado não encontrado no armazenamento.");

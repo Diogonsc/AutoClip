@@ -52,7 +52,7 @@ export function useAffiliateProducts(workspaceId: string, enabled = true) {
         await supabase
           .from("tiktok_shop_products")
           .select(
-            "id, workspace_id, connection_id, external_product_id, title, description, image_url, detail_url, promotion_url, currency, price, commission_rate, commission_amount, availability, synced_at",
+            "id, workspace_id, connection_id, external_product_id, title, description, image_url, detail_url, promotion_url, currency, price, commission_rate, commission_amount, availability, synced_at, origin, seller_shop_id",
           )
           .eq("workspace_id", workspaceId)
           .order("synced_at", { ascending: false })

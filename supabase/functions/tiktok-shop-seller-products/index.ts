@@ -153,6 +153,34 @@ Deno.serve(async (req) => {
       productDetail: ({ accessToken, shopCipher, productId, signal }) =>
         sellerClient(accessToken).getProduct(productId, shopCipher, signal),
     });
+    // Cache dos produtos Seller em tiktok_shop_products (origin=SELLER)
+    // para o seletor "Produto com carrinho" da nova publicação.
+    if (response.ok) {
+      try {
+        const body = await response.clone().json() as {
+          workspace_id?: string;
+          shops?: Array<{ shop_id?: string }>;
+          products?: Array<{ id: string; title: string; status: string | null; priceAmount: string | null; priceCurrency: string | null; imageUrl: string | null }>;
+        };
+        const reqBody = await req.clone().json().catch(() => null) as { workspace_id?: string } | null;
+        const workspaceId = reqBody?.workspace_id;
+        if (workspaceId && body.products?.length) {
+          for (const p of body.products) {
+            const row = {
+              workspace_id: workspaceId, connection_id: null, origin: 'SELLER',
+              seller_shop_id: body.shops?.[0]?.shop_id ?? null,
+              external_product_id: p.id, title: p.title, image_url: p.imageUrl,
+              currency: p.priceCurrency, price: p.priceAmount ? Number(p.priceAmount) : null,
+              availability: p.status, synced_at: new Date().toISOString(),
+            };
+            const existing = await service.from('tiktok_shop_products').select('id')
+              .eq('workspace_id', workspaceId).eq('external_product_id', p.id).eq('origin', 'SELLER').maybeSingle();
+            if (existing.data) await service.from('tiktok_shop_products').update(row).eq('id', existing.data.id);
+            else await service.from('tiktok_shop_products').insert(row);
+          }
+        }
+      } catch { /* cache é best-effort; a listagem já foi entregue */ }
+    }
   } catch {
     response = json({ error: 'unavailable' }, 503);
   }

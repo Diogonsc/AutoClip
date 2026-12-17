@@ -308,6 +308,8 @@ export interface TikTokShopProduct {
   commission_amount: number | null;
   availability: string | null;
   synced_at: string;
+  origin: "AFFILIATE" | "SELLER";
+  seller_shop_id: string | null;
 }
 
 export interface TikTokShopOrder {
