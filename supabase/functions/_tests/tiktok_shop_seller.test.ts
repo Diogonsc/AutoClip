@@ -40,6 +40,14 @@ test('Seller client handles authorized shops, repeated page tokens and API failu
   await assert.rejects(client(async () => new Response(JSON.stringify({ code: 0, data: { products: null } }))).searchProducts({ shopCipher: 'cipher' }), /TikTok Shop request failed/);
 });
 
-test('Get Product remains adapter-gated until account-specific endpoint confirmation', async () => {
-  await assert.rejects(client(async () => new Response('{}')).getProduct('1738448341508261075', 'cipher'), /not confirmed/);
+test('Get Product detail calls the 202309 endpoint with shop_cipher', async () => {
+  let seen = '';
+  const detail = await client(async (input) => {
+    seen = String(input);
+    return new Response(JSON.stringify({ code: 0, data: { id: '1738448341508261075', main_images: [{ urls: ['https://example.com/a.jpg'], thumb_urls: ['https://example.com/t.jpg'] }] } }));
+  }).getProduct('1738448341508261075', 'cipher');
+  assert.match(seen, /\/product\/202309\/products\/1738448341508261075/);
+  assert.match(seen, /shop_cipher=cipher/);
+  assert.equal(Array.isArray(detail.main_images), true);
+  await assert.rejects(client(async () => new Response('{}')).getProduct('bad', 'cipher'), /product_id is invalid/);
 });
