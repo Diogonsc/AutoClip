@@ -2,6 +2,7 @@ import { isUuid, json } from './http.ts';
 import { tikTokShopUnavailableResponse } from './tiktok-shop-availability.ts';
 import { ShopApiError, type SellerShop, type SearchProductsResult } from './tiktok-shop-seller.ts';
 import { classifySellerFailure, type SellerObservability } from './tiktok-shop-seller-observability.ts';
+import { SellerRefreshError } from './tiktok-shop-seller-refresh.ts';
 
 export type SellerConnectionSummary = {
   id: string;
@@ -24,6 +25,13 @@ export type SellerProductsDependencies = {
   /** User-scoped read: RLS proves workspace membership. Null = no connection visible. */
   connectionForUser(token: string, workspaceId: string): Promise<SellerConnectionSummary | null>;
   credentialForConnection(connectionId: string): Promise<SellerCredentialSummary | null>;
+  /** Renews the credential when expired/expiring; resolves fresh|refreshed. */
+  refreshCredential?(input: {
+    workspaceId: string;
+    connectionId: string;
+    accessExpiresAt: string;
+    signal?: AbortSignal;
+  }): Promise<'fresh' | 'refreshed'>;
   decryptAccessToken(input: {
     workspaceId: string;
     connectionId: string;
@@ -223,13 +231,36 @@ export async function handleSellerProducts(
       return json({ error: 'reauth_required', connected: true, connection: connectionView }, 409);
     }
 
-    const credential = await dependencies.credentialForConnection(connection.id);
+    let credential = await dependencies.credentialForConnection(connection.id);
     const now = dependencies.now ?? Date.now;
-    if (!credential || Date.parse(credential.accessExpiresAt) <= now()) {
-      // Refresh RPCs predate the keyring and cannot persist the new key id,
-      // so an expired access token asks for reauthorization instead of
-      // risking a credential/key mismatch.
+    if (!credential) {
       return json({ error: 'reauth_required', connected: true, connection: connectionView }, 409);
+    }
+    if (Date.parse(credential.accessExpiresAt) <= now() + 5 * 60_000) {
+      // Access tokens live ~7 days; renew through the refresh lease/fencing
+      // RPCs (v2 contract persists the new encryption_key_id) instead of
+      // asking the seller to reauthorize. Any refresh failure falls back to
+      // a generic reauth_required without leaking provider/DB details.
+      if (!dependencies.refreshCredential) {
+        return json({ error: 'reauth_required', connected: true, connection: connectionView }, 409);
+      }
+      try {
+        await dependencies.refreshCredential({
+          workspaceId,
+          connectionId: connection.id,
+          accessExpiresAt: credential.accessExpiresAt,
+          signal: request.signal,
+        });
+      } catch (error) {
+        if (error instanceof SellerRefreshError && error.code === 'busy') {
+          return json({ error: 'refresh_in_progress', connected: true, connection: connectionView }, 409);
+        }
+        return json({ error: 'reauth_required', connected: true, connection: connectionView }, 409);
+      }
+      credential = await dependencies.credentialForConnection(connection.id);
+      if (!credential || Date.parse(credential.accessExpiresAt) <= now()) {
+        return json({ error: 'reauth_required', connected: true, connection: connectionView }, 409);
+      }
     }
     const accessToken = await dependencies.decryptAccessToken({
       workspaceId,

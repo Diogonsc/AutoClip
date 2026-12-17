@@ -6,6 +6,7 @@ import {
   type SellerProductsDependencies,
 } from '../_shared/tiktok-shop-seller-products.ts';
 import { ShopApiError } from '../_shared/tiktok-shop-seller.ts';
+import { SellerRefreshError } from '../_shared/tiktok-shop-seller-refresh.ts';
 
 const workspaceId = '10000000-0000-0000-0000-000000000001';
 const connectionId = '20000000-0000-0000-0000-000000000001';
@@ -101,6 +102,68 @@ describe('seller products endpoint', () => {
     }));
     assert.equal(response.status, 409);
     assert.equal((await response.json() as { error: string }).error, 'reauth_required');
+  });
+
+  it('refreshes an expired access token once and lists products', async () => {
+    let reads = 0;
+    let refreshes = 0;
+    const response = await handleSellerProducts(request(), dependencies({
+      credentialForConnection: async () => {
+        reads += 1;
+        return {
+          accessCiphertext: reads === 1 ? 'old-ciphertext' : 'new-ciphertext',
+          accessExpiresAt: reads === 1 ? '2020-01-01T00:00:00.000Z' : '2033-05-18T03:33:20.000Z',
+          encryptionKeyId: 'legacy-v1',
+          keyVersion: 1,
+        };
+      },
+      refreshCredential: async () => { refreshes += 1; return 'refreshed'; },
+    }));
+    assert.equal(response.status, 200);
+    assert.equal(refreshes, 1);
+    assert.equal(reads, 2);
+    const body = await response.json() as { products: unknown[] };
+    assert.equal(body.products.length, 1);
+    assert.equal(JSON.stringify(body).includes('ciphertext'), false);
+  });
+
+  it('does not refresh a valid access token', async () => {
+    let refreshes = 0;
+    const response = await handleSellerProducts(request(), dependencies({
+      refreshCredential: async () => { refreshes += 1; return 'refreshed'; },
+    }));
+    assert.equal(response.status, 200);
+    assert.equal(refreshes, 0);
+  });
+
+  it('falls back to generic reauth when refresh fails, without leaking details', async () => {
+    const response = await handleSellerProducts(request(), dependencies({
+      credentialForConnection: async () => ({
+        accessCiphertext: 'ciphertext',
+        accessExpiresAt: '2020-01-01T00:00:00.000Z',
+        encryptionKeyId: 'legacy-v1',
+        keyVersion: 1,
+      }),
+      refreshCredential: async () => { throw new SellerRefreshError('failed'); },
+    }));
+    assert.equal(response.status, 409);
+    const text = await response.text();
+    assert.equal((JSON.parse(text) as { error: string }).error, 'reauth_required');
+    assert.equal(text.includes('ciphertext'), false);
+  });
+
+  it('reports refresh_in_progress when another worker holds the lease', async () => {
+    const response = await handleSellerProducts(request(), dependencies({
+      credentialForConnection: async () => ({
+        accessCiphertext: 'ciphertext',
+        accessExpiresAt: '2020-01-01T00:00:00.000Z',
+        encryptionKeyId: 'legacy-v1',
+        keyVersion: 1,
+      }),
+      refreshCredential: async () => { throw new SellerRefreshError('busy'); },
+    }));
+    assert.equal(response.status, 409);
+    assert.equal((await response.json() as { error: string }).error, 'refresh_in_progress');
   });
 
   it('maps provider auth failure to a generic reauth error', async () => {
