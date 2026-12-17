@@ -6,12 +6,23 @@ import { ApiError, invokeFunction, unwrap } from "../lib/api";
 import { buildDefaultCaption } from "../lib/channelDefaults";
 import { channelStatusLabel } from "../lib/format";
 import {
+  affiliateProductsForChannel,
+  buildShopJobFields,
+  formatCommission,
+  isValidAnchorTitle,
+  sanitizeAnchorTitle,
+  SHOP_ANCHOR_TITLE_MAX,
+} from "../lib/affiliateShop";
+import {
+  useAffiliateConnections,
+  useAffiliateProducts,
   useChannels,
   useJobsPage,
   useMedia,
   usePlatformFlags,
   useSettings,
 } from "../lib/hooks";
+import { TIKTOK_SHOP_ENABLED } from "../lib/tiktokShopAvailability";
 import { supabase } from "../lib/supabase";
 import {
   BRANDED_CONTENT_URL,
@@ -68,6 +79,11 @@ export default function PublicationForm({
   const scheduledJobs = useJobsPage(ws.id, 0, 1000);
   const settings = useSettings(ws.id);
   const platformFlags = usePlatformFlags();
+  const affiliateConnections = useAffiliateConnections(
+    ws.id,
+    TIKTOK_SHOP_ENABLED,
+  );
+  const affiliateProducts = useAffiliateProducts(ws.id, TIKTOK_SHOP_ENABLED);
 
   const tzList = useMemo(() => allTimezones(), []);
   const defaultTz = settings.data?.default_timezone ?? browserTimezone();
@@ -106,6 +122,11 @@ export default function PublicationForm({
   const [suggestedTimes, setSuggestedTimes] = useState<
     Array<{ value: string; label: string }>
   >([]);
+  // Produto de afiliado opcional (carrinho laranja). Vazio = post comum.
+  const [shopProductId, setShopProductId] = useState(job?.shop_product_id ?? "");
+  const [shopAnchorTitle, setShopAnchorTitle] = useState(
+    job?.shop_anchor_title ?? "",
+  );
 
   const readyMedia = (media.data ?? []).filter((m) => m.status === "READY" && m.validation_status === "VALIDATED");
   const readyVideos = readyMedia.filter((m) =>
@@ -119,6 +140,24 @@ export default function PublicationForm({
     .filter((m): m is MediaAsset => Boolean(m));
   const selectedChannel = (channels.data ?? []).find((c) => c.id === channelId);
   const selectedMedia = readyMedia.find((m) => m.id === mediaId);
+  // Só produtos da conexão de afiliado ativa do canal selecionado podem
+  // entrar no job (mesma regra do trigger no banco). Produtos Seller da
+  // própria loja não entram aqui: eles não vivem em tiktok_shop_products
+  // nem passam pelo pipeline de publicação de afiliado.
+  const channelAffiliateProducts = channelId
+    ? affiliateProductsForChannel(
+        affiliateProducts.data ?? [],
+        affiliateConnections.data ?? [],
+        channelId,
+      )
+    : [];
+  const selectedShopProduct = channelAffiliateProducts.find(
+    (p) => p.id === shopProductId,
+  );
+  const shopProductUnavailable = Boolean(shopProductId) && !selectedShopProduct;
+  const affiliateLoading =
+    TIKTOK_SHOP_ENABLED &&
+    (affiliateConnections.isLoading || affiliateProducts.isLoading);
   const direct = settings.data?.publish_mode === "DIRECT";
   const audited = platformFlags.data?.tiktok_audited === true;
   const info: CreatorInfo | null =
@@ -211,6 +250,11 @@ export default function PublicationForm({
         brand_content: direct ? brandContent : false,
         brand_organic: direct ? brandOrganic : false,
         music_rights_confirmed: musicRightsConfirmed,
+        // Sem produto: ambos nulos e o job segue o fluxo comum.
+        ...buildShopJobFields(
+          postType === "VIDEO" ? shopProductId : "",
+          shopAnchorTitle,
+        ),
         scheduled_at,
         timezone: tz,
         status,
@@ -307,6 +351,18 @@ export default function PublicationForm({
       );
     if (caption.length > 2200)
       return setLocalError("A legenda pode ter no máximo 2200 caracteres.");
+    if (shopProductId && postType !== "VIDEO")
+      return setLocalError(
+        "Produto com carrinho só pode ir em publicação de vídeo. Remova o produto ou troque o tipo.",
+      );
+    if (shopProductId && shopProductUnavailable)
+      return setLocalError(
+        "O produto selecionado não está mais disponível para este canal (conexão de afiliado inativa ou produto de outro canal). Reconecte o afiliado na tela TikTok Shop ou remova o produto.",
+      );
+    if (shopProductId && !isValidAnchorTitle(shopAnchorTitle))
+      return setLocalError(
+        `O título do carrinho deve ter de 1 a ${SHOP_ANCHOR_TITLE_MAX} caracteres, sem pontuação.`,
+      );
     if (status === "SCHEDULED" && direct && !privacy)
       return setLocalError("Escolha a privacidade da publicação.");
     if (
@@ -401,6 +457,10 @@ export default function PublicationForm({
                 setPostType(next);
                 setMediaId("");
                 setPhotoIds([]);
+                if (next !== "VIDEO") {
+                  setShopProductId("");
+                  setShopAnchorTitle("");
+                }
               }}
               options={[
                 { value: "VIDEO", label: "Vídeo" },
@@ -430,6 +490,17 @@ export default function PublicationForm({
                 if (nextId !== channelId) {
                   setFreshInfo(null);
                   setPrivacy("");
+                  // Produto de afiliado é por canal: limpa se não pertencer
+                  // à conexão ativa do novo canal.
+                  const stillAvailable = affiliateProductsForChannel(
+                    affiliateProducts.data ?? [],
+                    affiliateConnections.data ?? [],
+                    nextId,
+                  ).some((p) => p.id === shopProductId);
+                  if (!stillAvailable) {
+                    setShopProductId("");
+                    setShopAnchorTitle("");
+                  }
                 }
                 setChannelId(nextId);
               }}
@@ -563,6 +634,112 @@ export default function PublicationForm({
             {caption.length}/2200
           </span>
         </Field>
+
+        {TIKTOK_SHOP_ENABLED && postType === "VIDEO" && (
+          <fieldset className="grid gap-3 rounded-lg border p-4">
+            <legend className="px-1 text-sm font-medium">
+              Produto com carrinho (opcional)
+            </legend>
+            <p className="m-0 text-sm text-muted-foreground">
+              Sem produto, é um post comum. Com produto de afiliado, o vídeo
+              sai com o carrinho laranja e a sua comissão. Produtos da sua
+              própria loja (Seller) ainda não entram neste seletor.
+            </p>
+            {!channelId ? (
+              <p className="m-0 text-sm text-muted-foreground">
+                Selecione um canal para ver os produtos de afiliado dele.
+              </p>
+            ) : affiliateLoading ? (
+              <p className="m-0 text-sm text-muted-foreground" role="status">
+                Carregando produtos de afiliado…
+              </p>
+            ) : channelAffiliateProducts.length === 0 &&
+              !shopProductUnavailable ? (
+              <p className="m-0 text-sm text-muted-foreground">
+                Nenhum produto de afiliado sincronizado para este canal.
+                Conecte e sincronize na tela TikTok Shop, seção Afiliado.
+              </p>
+            ) : (
+              <>
+                <Field label="Produto de afiliado">
+                  <SelectField
+                    value={shopProductId || "__none__"}
+                    placeholder="Sem produto (post comum)"
+                    options={[
+                      { value: "__none__", label: "Sem produto (post comum)" },
+                      ...channelAffiliateProducts.map((p) => {
+                        const commission = formatCommission(
+                          p.commission_rate,
+                          p.commission_amount,
+                          p.currency,
+                        );
+                        return {
+                          value: p.id,
+                          label: commission
+                            ? `${p.title} — comissão ${commission}`
+                            : p.title,
+                        };
+                      }),
+                      ...(shopProductUnavailable
+                        ? [
+                            {
+                              value: shopProductId,
+                              label: "Produto indisponível para este canal",
+                            },
+                          ]
+                        : []),
+                    ]}
+                    onValueChange={(value) => {
+                      if (value === "__none__") {
+                        setShopProductId("");
+                        setShopAnchorTitle("");
+                        return;
+                      }
+                      const product = channelAffiliateProducts.find(
+                        (p) => p.id === value,
+                      );
+                      setShopProductId(value);
+                      if (product)
+                        setShopAnchorTitle(sanitizeAnchorTitle(product.title));
+                    }}
+                  />
+                </Field>
+                {shopProductUnavailable && (
+                  <Notice tone="warning">
+                    O produto gravado nesta publicação não está disponível
+                    para o canal selecionado (conexão de afiliado inativa ou
+                    produto de outro canal). Reconecte o afiliado ou escolha
+                    “Sem produto” para salvar.
+                  </Notice>
+                )}
+                {selectedShopProduct && (
+                  <Field
+                    label="Título do carrinho"
+                    hint={`Até ${SHOP_ANCHOR_TITLE_MAX} caracteres, sem pontuação. É o texto que aparece na âncora do produto no vídeo.`}
+                  >
+                    <Input
+                      value={shopAnchorTitle}
+                      maxLength={SHOP_ANCHOR_TITLE_MAX}
+                      onChange={(e) => setShopAnchorTitle(e.target.value)}
+                      aria-invalid={
+                        shopAnchorTitle.length > 0 &&
+                        !isValidAnchorTitle(shopAnchorTitle)
+                      }
+                    />
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {[...shopAnchorTitle.trim()].length}/
+                      {SHOP_ANCHOR_TITLE_MAX}
+                      {shopAnchorTitle.length > 0 &&
+                      !isValidAnchorTitle(shopAnchorTitle)
+                        ? " — remova a pontuação para salvar."
+                        : ""}
+                    </span>
+                  </Field>
+                )}
+              </>
+            )}
+          </fieldset>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Data e hora">

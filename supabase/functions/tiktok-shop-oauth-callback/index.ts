@@ -10,7 +10,9 @@ declare const Deno: { serve(handler: (req: Request) => Response | Promise<Respon
 
 function finish(result: string) {
   const web = parseOrigins(envOptional("WEB_URL"))[0];
-  return web ? redirect(`${web}/shop?shop=${encodeURIComponent(result)}`) : new Response("Conexão TikTok Shop processada. Você pode fechar esta janela.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  // A rota real do web é /tiktok-shop (não existe /shop); a seção Afiliado
+  // lê o parâmetro `affiliate` para mostrar o resultado da conexão.
+  return web ? redirect(`${web}/tiktok-shop?affiliate=${encodeURIComponent(result)}`) : new Response("Conexão TikTok Shop processada. Você pode fechar esta janela.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
 
 Deno.serve(async (req) => {

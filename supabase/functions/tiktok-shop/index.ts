@@ -5,6 +5,7 @@ import { corsHeaders, isUuid, json, parseOrigins } from "../_shared/http.ts";
 import { rpcAsUser, serviceClient } from "../_shared/runtime.ts";
 import { importKey } from "../_shared/crypto.ts";
 import { freshShopToken } from "../_shared/tiktok-shop-tokens.ts";
+import { mapAffiliateProducts } from "../_shared/tiktok-shop-affiliate-products.ts";
 import { isTikTokShopEnabled, tikTokShopUnavailableResponse } from "../_shared/tiktok-shop-availability.ts";
 
 declare const Deno: { serve(handler: (req: Request) => Response | Promise<Response>): unknown };
@@ -12,13 +13,15 @@ declare const Deno: { serve(handler: (req: Request) => Response | Promise<Respon
 function creatorAuthorizeUrl(state: string) {
   const base = envOptional("TIKTOK_SHOP_CREATOR_AUTH_URL") ?? "https://shop.tiktok.com/alliance/creator/auth";
   const url = new URL(base);
+  // Nunca mandar o usuário para uma autorização fora de HTTPS, mesmo com
+  // a variável de ambiente mal configurada.
+  if (url.protocol !== "https:") throw new Error("URL de autorização inválida.");
   url.searchParams.set("app_key", env("TIKTOK_SHOP_APP_KEY"));
   url.searchParams.set("state", state);
   return url.toString();
 }
 
 const encoder = new TextEncoder();
-const asText = (value: unknown) => typeof value === "string" ? value : value == null ? "" : String(value);
 
 async function signature(path: string, params: Record<string, string>, body: string) {
   const pairs = Object.entries(params).filter(([key]) => key !== "sign").sort(([a], [b]) => a.localeCompare(b));
@@ -35,7 +38,9 @@ async function shopRequest(path: string, token: string) {
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   const response = await fetch(url, { headers: { "x-tts-access-token": token, Accept: "application/json" } });
   const payload = await response.json().catch(() => null) as { code?: number; message?: string; data?: Record<string, unknown> } | null;
-  if (!response.ok || payload?.code !== 0 || !payload.data) throw new Error(payload?.message || `TikTok Shop respondeu HTTP ${response.status}`);
+  // Mensagem genérica: o texto do provedor não é gravado nem exibido, para
+  // não vazar detalhe interno da API na tela do usuário.
+  if (!response.ok || payload?.code !== 0 || !payload.data) throw new Error("O TikTok Shop recusou a sincronização. Verifique a aprovação do app e a conta de afiliado.");
   return payload.data;
 }
 
@@ -76,20 +81,7 @@ Deno.serve(async (req) => {
       if (run.error || !run.data?.id) throw new Error("Não foi possível registrar o início da sincronização.");
       try {
         const data = await shopRequest("/affiliate_creator/202509/shop_products", await freshToken(connection, body.connection_id));
-        const rows = [data.products, data.shop_products, data.product_list].find(Array.isArray) as Record<string, unknown>[] | undefined ?? [];
-        const mapped = rows.map((product) => ({
-          workspace_id: connection.workspace_id, connection_id: body.connection_id,
-          external_product_id: asText(product.product_id || product.id), title: asText(product.title || product.product_name || "Produto TikTok Shop"),
-          description: typeof product.description === "string" ? product.description : null,
-          image_url: typeof product.image_url === "string" ? product.image_url : null,
-          detail_url: typeof product.detail_link === "string" ? product.detail_link : null,
-          promotion_url: typeof product.promotion_link === "string" ? product.promotion_link : null,
-          currency: typeof product.currency === "string" ? product.currency : null,
-          price: Number(product.price || product.sale_price) || null,
-          commission_rate: Number(product.commission_rate) || null,
-          commission_amount: Number(product.commission_amount) || null,
-          availability: typeof product.status === "string" ? product.status : null, raw: product, synced_at: new Date().toISOString(),
-        })).filter((product) => product.external_product_id);
+        const mapped = mapAffiliateProducts(data, connection.workspace_id, body.connection_id, new Date().toISOString());
         if (mapped.length) {
           const { error: productsError } = await sb.from("tiktok_shop_products").upsert(mapped, { onConflict: "connection_id,external_product_id" });
           if (productsError) throw new Error("Não foi possível salvar os produtos sincronizados.");
