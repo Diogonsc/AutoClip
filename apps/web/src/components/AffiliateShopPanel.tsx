@@ -100,11 +100,12 @@ export function AffiliateShopPanelView(props: AffiliatePanelViewProps) {
           A liberação do afiliado depende do Partner Center: a análise do app
           precisa ser aprovada e o alvo precisa incluir criadores (hoje o
           serviço está em rascunho, mirando vendedores locais). Até lá, a
-          autorização pode ser negada pelo TikTok Shop mesmo com esta tela
-          pronta. Além disso, a conta do canal precisa já ser criadora
-          TikTok Shop: se aparecer “You haven't enrolled as a TikTok Shop
-          creator yet”, cadastre-se como criador/afiliado no app do TikTok
-          (TikTok Shop para criadores) e só depois clique em conectar aqui;
+          autorização pode ser negada mesmo com esta tela pronta. Além
+          disso, a conta do canal precisa já estar cadastrada como conta de
+          criador para divulgar produtos: se aparecer uma mensagem dizendo
+          que esse cadastro ainda não foi feito, conclua o cadastro de
+          criador/afiliado no app do TikTok e só depois clique em conectar
+          aqui;
           sem esse cadastro nenhum produto de afiliado sincroniza.
         </Notice>
         {callbackNotice && (

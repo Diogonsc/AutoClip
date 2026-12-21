@@ -11,7 +11,7 @@ export async function fetchShopOAuth(
 ): Promise<Response> {
   if (input.origin !== SHOP_OAUTH_ORIGIN || !SHOP_OAUTH_PATHS.has(input.pathname) ||
     input.username || input.password || input.hash) {
-    throw new Error('TikTok Shop OAuth endpoint rejected by local destination guard.');
+    throw new Error('Creator-account OAuth endpoint rejected by local destination guard.');
   }
   return fetchImpl(input, { ...init, redirect: 'error' });
 }

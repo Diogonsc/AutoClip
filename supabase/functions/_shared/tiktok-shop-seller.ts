@@ -3,7 +3,7 @@ const API_HOST = "https://open-api.tiktokglobalshop.com";
 const API_HOSTS = new Set(["open-api.tiktokglobalshop.com"]);
 
 export type ShopApiErrorCode = "unauthorized" | "forbidden" | "rate_limited" | "signature" | "cancelled" | "timeout" | "network" | "unexpected_response";
-export class ShopApiError extends Error { constructor(public readonly code: ShopApiErrorCode) { super("TikTok Shop request failed"); } }
+export class ShopApiError extends Error { constructor(public readonly code: ShopApiErrorCode) { super("Connected-store request failed"); } }
 export type SellerShop = { shop_id: string; shop_cipher: string; name?: string; region?: string; seller_type?: string };
 export type SearchProductsResult = { products: Record<string, unknown>[]; next_page_token?: string; total_count?: number };
 type Config = { appKey: string; appSecret: string; accessToken: string; baseUrl?: string; fetchImpl?: typeof fetch; now?: () => number };
@@ -26,7 +26,7 @@ export function normalizeSellerShop(value: unknown): SellerShop | null {
 }
 export function validPageSize(value: unknown, max = 100): number { const n = Number(value); if (!Number.isInteger(n) || n < 1 || n > max) throw new Error(`page_size must be an integer between 1 and ${max}`); return n; }
 export function validProductId(value: unknown): string { if (typeof value !== "string" || !/^\d{10,}$/.test(value)) throw new Error("product_id is invalid"); return value; }
-export function validatedApiHost(value?: string): string { const u = new URL(value || API_HOST); if (u.protocol !== "https:" || u.username || u.password || u.pathname !== "/" || !API_HOSTS.has(u.hostname)) throw new Error("TikTok Shop API host is not allowed"); return u.origin; }
+export function validatedApiHost(value?: string): string { const u = new URL(value || API_HOST); if (u.protocol !== "https:" || u.username || u.password || u.pathname !== "/" || !API_HOSTS.has(u.hostname)) throw new Error("Connected-store API host is not allowed"); return u.origin; }
 export async function signSellerRequest(secret: string, path: string, params: Record<string,string>, body: string): Promise<string> {
   const pairs = Object.entries(params).filter(([key]) => key !== "sign" && key !== "access_token").sort(([a], [b]) => a.localeCompare(b));
   const plain = `${secret}${path}${pairs.map(([k,v]) => `${k}${v}`).join("")}${body}${secret}`;

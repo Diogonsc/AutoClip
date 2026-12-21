@@ -132,7 +132,7 @@ export function SellerProductsPanel({ workspaceId }: { workspaceId: string }) {
             )}
           </div>
           <p className="text-sm text-muted-foreground">
-            Produtos reais da loja autorizada neste workspace, buscados na API do TikTok Shop.
+            Produtos reais da loja autorizada neste workspace, buscados da loja autorizada.
           </p>
         </CardHeader>
         <CardContent className="grid gap-4">
@@ -141,7 +141,7 @@ export function SellerProductsPanel({ workspaceId }: { workspaceId: string }) {
           )}
           {state.kind === "disconnected" && (
             <p className="text-sm text-muted-foreground">
-              Nenhuma loja conectada neste workspace. Use o botão “Conectar loja TikTok Shop” acima para autorizar a sua loja e ver os produtos aqui.
+              Nenhuma loja conectada neste workspace. Use o botão “Conectar minha loja” acima para autorizar a sua loja e ver os produtos aqui.
             </p>
           )}
           {state.kind === "error" && <Notice tone="danger">{state.message}</Notice>}

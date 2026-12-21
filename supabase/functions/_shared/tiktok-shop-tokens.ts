@@ -88,6 +88,6 @@ export async function freshShopToken(
     }
     try { await sb.rpc('fail_tiktok_shop_token_refresh', { p_connection: connectionId, p_attempt: attempt, p_token_version: version }); }
     catch { /* lease timeout will conservatively require reauthorization */ }
-    throw new Error('A renovação TikTok Shop teve resultado indeterminado; reconecte a loja.');
+    throw new Error('A renovação da autorização da loja teve resultado indeterminado; reconecte a loja.');
   }
 }

@@ -6,7 +6,7 @@ export type SellerDemoView = { mode: "DEMO"; workspaceId: string; shopLabel: str
 
 const messages: Record<SellerDemoScenario, string> = {
   DISCONNECTED: "Nenhuma loja Seller está conectada neste workspace.",
-  PENDING: "A autorização está aguardando retorno do TikTok Shop.",
+  PENDING: "A autorização da loja está aguardando retorno.",
   CONNECTED: "A loja sintética está conectada apenas para revisão da interface.",
   DENIED: "A autorização foi recusada no cenário de demonstração.",
   EXPIRED: "A autorização de demonstração expirou e exige nova conexão.",

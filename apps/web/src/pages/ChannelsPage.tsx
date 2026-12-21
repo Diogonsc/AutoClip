@@ -452,7 +452,7 @@ export default function ChannelsPage() {
         O status da VPN é independente por canal e apenas informativo. Conecte a
         VPN pelo cliente corporativo no dispositivo; o AutoClipe não coleta
         credenciais nem verifica ou altera a conexão. As publicações continuam
-        usando o fluxo oficial do TikTok.
+        usando o fluxo de autorização do TikTok.
       </Notice>
 
       {canEdit && (
@@ -528,7 +528,7 @@ export default function ChannelsPage() {
 
       {selectedIds.length > 0 && (
         <Notice tone="info">
-          {selectedIds.length} conta(s) selecionada(s). A seleção facilita a revisão em listas grandes; ações que alteram conexão continuam individuais para respeitar o OAuth oficial do TikTok.
+          {selectedIds.length} conta(s) selecionada(s). A seleção facilita a revisão em listas grandes; ações que alteram conexão continuam individuais para respeitar o OAuth do TikTok.
           <Button type="button" variant="outline" size="xs" className="ml-2" onClick={() => setSelectedIds([])}>Limpar seleção</Button>
         </Notice>
       )}

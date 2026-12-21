@@ -360,7 +360,7 @@ export default function PublicationForm({
       );
     if (shopProductId && shopProductUnavailable)
       return setLocalError(
-        "O produto selecionado não está mais disponível (conexão inativa ou produto de outro canal). Reconecte na tela TikTok Shop ou remova o produto.",
+        "O produto selecionado não está mais disponível (conexão inativa ou produto de outro canal). Reconecte em Loja e afiliados ou remova o produto.",
       );
     if (shopProductId && !isValidAnchorTitle(shopAnchorTitle))
       return setLocalError(
@@ -661,11 +661,12 @@ export default function PublicationForm({
             ) : cartProducts.length === 0 &&
               !shopProductUnavailable ? (
               <p className="m-0 text-sm text-muted-foreground">
-                Nenhum produto sincronizado. Na tela TikTok Shop: conecte
+                Nenhum produto sincronizado. Em Loja e afiliados: conecte
                 sua loja (Seller) para listar os produtos dela, ou conecte
                 a conta de criador e sincronize os de afiliado. Se a conta
-                ainda não é criadora TikTok Shop, cadastre-se como criador
-                no app do TikTok antes de conectar.
+                ainda não estiver cadastrada como conta de criador para
+                divulgar produtos, conclua esse cadastro no app do TikTok
+                antes de conectar.
               </p>
             ) : (
               <>

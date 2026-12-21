@@ -150,7 +150,7 @@ export default function DashboardPage() {
         <Notice tone="info">
           A publicação automática está <strong>desligada</strong> neste
           workspace: os agendamentos ficam salvos, mas nada é enviado ao TikTok.
-          A ativação depende da integração oficial validada (Configurações).
+          A ativação depende da integração validada (Configurações).
         </Notice>
       )}
       {problemChannels.length > 0 && (

@@ -40,7 +40,7 @@ async function shopRequest(path: string, token: string) {
   const payload = await response.json().catch(() => null) as { code?: number; message?: string; data?: Record<string, unknown> } | null;
   // Mensagem genérica: o texto do provedor não é gravado nem exibido, para
   // não vazar detalhe interno da API na tela do usuário.
-  if (!response.ok || payload?.code !== 0 || !payload.data) throw new Error("O TikTok Shop recusou a sincronização. Verifique a aprovação do app e a conta de afiliado.");
+  if (!response.ok || payload?.code !== 0 || !payload.data) throw new Error("A sincronização dos produtos foi recusada. Verifique a aprovação do app e a conta de criador.");
   return payload.data;
 }
 
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
   try {
     if (body?.action === "authorize" && isUuid(body.channel_id)) {
       const created = await rpcAsUser(authorization, "create_tiktok_shop_connection", { p_channel: body.channel_id });
-      if (created.error || !isUuid(created.data)) return json({ error: "forbidden", message: "Não foi possível preparar a conexão TikTok Shop." }, 403, cors);
+      if (created.error || !isUuid(created.data)) return json({ error: "forbidden", message: "Não foi possível preparar a conexão da conta de criador." }, 403, cors);
       const state = await rpcAsUser(authorization, "create_tiktok_shop_oauth_state", { p_connection: created.data });
       if (state.error || typeof state.data !== "string") return json({ error: "internal" }, 500, cors);
       return json({ url: creatorAuthorizeUrl(state.data) }, 200, cors);
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
       const sb = serviceClient();
       const { data: connection, error } = await sb.from("tiktok_shop_connections").select("*").eq("id", body.connection_id).maybeSingle();
       if (error || !connection) return json({ error: "not_found" }, 404, cors);
-      if (connection.connection_status !== "CONNECTED") return json({ error: "reauth_required", message: "Autorize a conta de criador no TikTok Shop antes de sincronizar." }, 409, cors);
+      if (connection.connection_status !== "CONNECTED") return json({ error: "reauth_required", message: "Autorize a conta de criador antes de sincronizar os produtos." }, 409, cors);
       const run = await sb.from("tiktok_shop_sync_runs").insert({ workspace_id: connection.workspace_id, connection_id: body.connection_id, kind: "PRODUCTS", status: "RUNNING" }).select("id").single();
       if (run.error || !run.data?.id) throw new Error("Não foi possível registrar o início da sincronização.");
       try {
@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
         const message = syncError instanceof Error ? syncError.message : "Falha na sincronização.";
         await sb.from("tiktok_shop_connections").update({ last_error_message: message.slice(0, 500), last_error_code: "SHOP_SYNC_FAILED" }).eq("id", body.connection_id);
         await sb.from("tiktok_shop_sync_runs").update({ status: "FAILED", error_message: message.slice(0, 500), finished_at: new Date().toISOString() }).eq("id", run.data.id);
-        return json({ error: "sync_failed", message: "Não foi possível sincronizar o catálogo TikTok Shop." }, 502, cors);
+        return json({ error: "sync_failed", message: "Não foi possível sincronizar o catálogo de produtos de afiliado." }, 502, cors);
       }
     }
     return json({ error: "invalid_request" }, 400, cors);

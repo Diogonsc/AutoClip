@@ -47,7 +47,7 @@ async function blockDisabledShopJob(job: Job, d: WorkerDeps, refundAttempt: bool
     jobId: job.id,
     status: 'BLOCKED_PERMISSION',
     errorCode: 'TIKTOK_SHOP_DISABLED',
-    errorMessage: 'TikTok Shop está indisponível neste lançamento. O job foi preservado e não será processado.',
+    errorMessage: 'A publicação com produto está indisponível neste lançamento. O job foi preservado e não será processado.',
     result: 'BLOCKED',
     refundAttempt,
     event: { type: 'TIKTOK_SHOP_DISABLED', payload: { preserved: true } },
@@ -57,7 +57,7 @@ async function blockDisabledShopJob(job: Job, d: WorkerDeps, refundAttempt: bool
 /** A API Shop pode ter aceitado a publicação, mas o ID remoto não foi persistido. */
 export class ShopPublishReconciliationError extends Error {
   constructor() {
-    super('A publicação TikTok Shop requer reconciliação antes de uma nova tentativa.');
+    super('A publicação com produto requer reconciliação antes de uma nova tentativa.');
     this.name = 'ShopPublishReconciliationError';
   }
 }
@@ -334,7 +334,7 @@ export async function processPublish(job: Job, d: WorkerDeps): Promise<void> {
     // Não use o Content Posting API normal: ele não cria o carrinho laranja.
     if (job.shop_product_id) {
       if (!d.shop || !job.shop_anchor_title) {
-        await fin({ status: 'BLOCKED_PERMISSION', errorCode: 'SHOP_NOT_CONFIGURED', errorMessage: 'A integração TikTok Shop não está configurada para este workspace.', result: 'BLOCKED' });
+        await fin({ status: 'BLOCKED_PERMISSION', errorCode: 'SHOP_NOT_CONFIGURED', errorMessage: 'A integração de loja e afiliados não está configurada para este workspace.', result: 'BLOCKED' });
         return;
       }
       const shop = await d.shop.publish(job);
@@ -428,7 +428,7 @@ export async function processPublish(job: Job, d: WorkerDeps): Promise<void> {
         await fin({
           status: 'UNKNOWN',
           errorCode: 'SHOP_PUBLISH_RECONCILIATION_REQUIRED',
-          errorMessage: 'A publicação TikTok Shop pode ter sido concluída, mas o identificador remoto não foi confirmado. Confira o TikTok Shop antes de reenviar.',
+          errorMessage: 'A publicação com produto pode ter sido concluída, mas o identificador remoto não foi confirmado. Confira a publicação antes de reenviar.',
           result: 'UNKNOWN',
           event: { type: 'UNKNOWN', payload: { reason: 'shop_publish_reconciliation_required' } },
         });
@@ -547,9 +547,9 @@ export async function pollJob(job: Job, d: WorkerDeps): Promise<void> {
       if (['PUBLISHED', 'SUCCESS', 'PUBLISH_COMPLETE'].includes(st.status)) {
         await fin({ status: 'PUBLISHED', errorCode: null, errorMessage: null, result: 'PUBLISHED', remoteStatus: st.status, event: { type: 'SHOP_PUBLISH_COMPLETE', payload: { video_id: remoteId.slice(5) } } });
       } else if (['FAILED', 'FAILURE'].includes(st.status)) {
-        await fin({ status: 'FAILED', errorCode: 'SHOP_PUBLISH_FAILED', errorMessage: st.reason ?? 'O TikTok Shop recusou a publicação.', result: 'FAILED', remoteStatus: st.status });
+        await fin({ status: 'FAILED', errorCode: 'SHOP_PUBLISH_FAILED', errorMessage: st.reason ?? 'A publicação com produto foi recusada.', result: 'FAILED', remoteStatus: st.status });
       } else {
-        await waitOrUnknown('SHOP_PENDING', `Status TikTok Shop: ${st.status}.`);
+        await waitOrUnknown('SHOP_PENDING', `Status da publicação com produto: ${st.status}.`);
       }
       return;
     }
