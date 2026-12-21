@@ -16,8 +16,8 @@ export function sellerOAuthCallbackResponse(
   if (!base) {
     return new Response(
       result === 'connected'
-        ? 'Conexão TikTok Shop processada. Você pode voltar ao aplicativo.'
-        : 'Não foi possível concluir a conexão TikTok Shop. Volte ao aplicativo e tente novamente.',
+        ? 'Conexão da loja ou da conta de criador processada. Você pode voltar ao aplicativo.'
+        : 'Não foi possível concluir a conexão da loja ou da conta de criador. Volte ao aplicativo e tente novamente.',
       { status: 200, headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } },
     );
   }

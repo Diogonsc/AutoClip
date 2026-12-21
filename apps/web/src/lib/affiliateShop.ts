@@ -151,7 +151,7 @@ export function affiliateCallbackNotice(
     case "denied":
       return {
         tone: "warning",
-        message: "A autorização de afiliado foi cancelada ou negada no TikTok Shop.",
+        message: "A autorização da conta de criador foi cancelada ou negada.",
       };
     case "invalid_state":
       return {

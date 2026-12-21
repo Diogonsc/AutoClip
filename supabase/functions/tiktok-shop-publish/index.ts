@@ -31,7 +31,7 @@ async function request(path: string, access: string, method: "GET" | "POST", bod
   const res = await fetch(url, { method, headers: { "x-tts-access-token": access, ...(form ? {} : { "Content-Type": "application/json" }) }, body: form ?? body });
   const payload = await res.json().catch(() => null) as { code?: number; message?: string; data?: Record<string, unknown> } | null;
   // Mensagem genérica: o texto do provedor não vai para o job nem para a tela.
-  if (!res.ok || payload?.code !== 0 || !payload.data) throw new Error("O TikTok Shop recusou a publicação com produto. Verifique a aprovação do app, a conta de afiliado e o produto.");
+  if (!res.ok || payload?.code !== 0 || !payload.data) throw new Error("A publicação com produto foi recusada. Verifique a aprovação do app, a conta de criador e o produto.");
   return payload.data;
 }
 
@@ -56,8 +56,8 @@ Deno.serve(async (req) => {
       const { data: connection, error: connectionError } = product
         ? await (product.origin === "SELLER" || !product.connection_id ? connQuery : connQuery.eq("id", product.connection_id)).maybeSingle()
         : { data: null, error: null };
-      if (product?.origin === "SELLER" && !connection) throw new Error("Produto da sua loja: conecte também a conta de criador deste canal na tela TikTok Shop para publicar com o carrinho.");
-      if (productError || connectionError || !product || !connection) throw new Error("Produto ou conexão TikTok Shop indisponível para este workspace e canal.");
+      if (product?.origin === "SELLER" && !connection) throw new Error("Produto da sua loja: conecte também a conta de criador deste canal em Loja e afiliados para publicar com o carrinho.");
+      if (productError || connectionError || !product || !connection) throw new Error("Produto ou conexão da conta de criador indisponível para este workspace e canal.");
       const { data: file, error: downloadError } = await sb.storage.from("media").download(media.storage_key);
       if (downloadError || !file) throw new Error("Vídeo autorizado não encontrado no armazenamento.");
       const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
       const form = new FormData(); form.append("data", file, "video.mp4");
       const uploaded = await request("/affiliate_creator/202505/videos/video_files", access, "POST", undefined, form);
       const fileId = typeof (uploaded.video_file as Record<string, unknown> | undefined)?.id === "string" ? (uploaded.video_file as Record<string, unknown>).id as string : "";
-      if (!fileId) throw new Error("TikTok Shop não retornou file_id.");
+      if (!fileId) throw new Error("O serviço de publicação com produto não retornou o arquivo do vídeo.");
       const { data: markedJob, error: markError } = await sb.from("publication_jobs")
         .update({ shop_publish_started_at: new Date().toISOString() })
         .eq("id", job.id)
@@ -77,12 +77,12 @@ Deno.serve(async (req) => {
         .is("shop_publish_started_at", null)
         .select("id")
         .maybeSingle();
-      if (markError) throw new Error("Não foi possível preparar a publicação TikTok Shop para reconciliação.");
+      if (markError) throw new Error("Não foi possível preparar a publicação com produto para reconciliação.");
       if (!markedJob) return json({ error: "shop_publish_reconciliation_required" }, 409);
       const payload = JSON.stringify({ video_info: { file_id: fileId, title: job.caption, is_ai_generated: job.shop_is_ai_generated === true }, product_link_info: { product_id: product.external_product_id, title: job.shop_anchor_title } });
       const posted = await request("/affiliate_creator/202607/videos", access, "POST", payload);
       const video = posted.video as Record<string, unknown> | undefined; const id = typeof video?.id === "string" ? video.id : typeof posted.video_id === "string" ? posted.video_id : "";
-      if (!id) throw new Error("TikTok Shop não retornou video_id.");
+      if (!id) throw new Error("O serviço de publicação com produto não retornou o identificador do vídeo.");
       const { data: savedJob, error: saveJobError } = await sb.from("publication_jobs").update({ shop_video_id: id }).eq("id", job.id).eq("workspace_id", job.workspace_id).select("id").maybeSingle();
       if (saveJobError || !savedJob) throw new Error("O vídeo foi publicado, mas não foi possível registrar o identificador da publicação.");
       return json({ video_id: id });

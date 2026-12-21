@@ -46,7 +46,7 @@ const USER_GROUPS: NavGroup[] = [
     items: [
       { to: "/app", label: "Visão geral", end: true, icon: LayoutDashboard },
       { to: "/canais", label: "Canais", icon: Radio },
-      { to: "/tiktok-shop", label: "TikTok Shop", icon: Store },
+      { to: "/tiktok-shop", label: "Loja e afiliados", icon: Store },
       { to: "/biblioteca", label: "Biblioteca de vídeos", icon: Library },
       { to: "/editor", label: "Editor de vídeo", icon: Clapperboard },
     ],

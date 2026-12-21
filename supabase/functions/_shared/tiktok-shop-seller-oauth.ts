@@ -3,7 +3,7 @@ const TOKEN_ORIGIN = "https://auth.tiktok-shops.com";
 const AUTHORIZE_ORIGIN = "https://services.tiktokshop.com";
 const REDIRECT_URI = "https://autoclipe.vercel.app/tiktok/callback";
 export type SellerTokens = { accessToken:string; refreshToken:string; accessExpiresAt:string; refreshExpiresAt:string; openId:string; sellerName?:string; region?:string; scopes:string[] };
-export class SellerOAuthError extends Error { constructor(public readonly code:"cancelled"|"network"|"rejected"|"invalid_response"|"insufficient_scope") { super("TikTok Shop Seller OAuth failed"); } }
+export class SellerOAuthError extends Error { constructor(public readonly code:"cancelled"|"network"|"rejected"|"invalid_response"|"insufficient_scope") { super("Connected-store OAuth failed"); } }
 export function sellerRowAuthorizeUrl(serviceId:string,state:string,redirectUri=REDIRECT_URI):string { if(!serviceId||!state||redirectUri!==REDIRECT_URI)throw new SellerOAuthError("invalid_response");const u=new URL("/open/authorize",AUTHORIZE_ORIGIN);u.searchParams.set("service_id",serviceId);u.searchParams.set("state",state);return u.toString(); }
 export function createSellerState():string{return crypto.randomUUID().replaceAll("-","")+crypto.randomUUID().replaceAll("-","");}
 export async function hashSellerState(v:string):Promise<string>{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");}

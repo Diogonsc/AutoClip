@@ -73,7 +73,7 @@ export const SELLER_REQUIRED_SCOPES = ['seller.authorization.info', 'seller.prod
 
 export class SellerOAuthFlowError extends Error {
   constructor(public readonly code: 'feature_unavailable' | 'invalid_request' | 'authorization_denied' | 'authorization_failed') {
-    super('TikTok Shop Seller authorization could not be completed');
+    super('Connected-store authorization could not be completed');
   }
 }
 function requireEnabled(enabled: boolean): void {

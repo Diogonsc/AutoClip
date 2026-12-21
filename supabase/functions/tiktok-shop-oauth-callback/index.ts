@@ -12,7 +12,7 @@ function finish(result: string) {
   const web = parseOrigins(envOptional("WEB_URL"))[0];
   // A rota real do web é /tiktok-shop (não existe /shop); a seção Afiliado
   // lê o parâmetro `affiliate` para mostrar o resultado da conexão.
-  return web ? redirect(`${web}/tiktok-shop?affiliate=${encodeURIComponent(result)}`) : new Response("Conexão TikTok Shop processada. Você pode fechar esta janela.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return web ? redirect(`${web}/tiktok-shop?affiliate=${encodeURIComponent(result)}`) : new Response("Conexão da conta de criador processada. Você pode fechar esta janela.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
 
 Deno.serve(async (req) => {
@@ -39,8 +39,8 @@ Deno.serve(async (req) => {
     const refresh = typeof data?.refresh_token === "string" ? data.refresh_token : "";
     const userType = Number(data?.user_type);
     if (!response.ok || payload?.code !== 0 || !access || userType !== 1) {
-      const { error: saveError } = await sb.from("tiktok_shop_connections").update({ connection_status: "ERROR", last_error_code: String(payload?.code ?? response.status), last_error_message: "A autorização do criador não foi aceita pelo TikTok Shop." }).eq("id", value.connection_id);
-      if (saveError) throw new Error("Não foi possível registrar a falha de autorização TikTok Shop.");
+      const { error: saveError } = await sb.from("tiktok_shop_connections").update({ connection_status: "ERROR", last_error_code: String(payload?.code ?? response.status), last_error_message: "A autorização da conta de criador não foi aceita." }).eq("id", value.connection_id);
+      if (saveError) throw new Error("Não foi possível registrar a falha de autorização da conta de criador.");
       return finish("error");
     }
     const key = await importKey(env("TOKEN_ENCRYPTION_KEY"));
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
       p_refresh_exp: refreshExp,
       p_scopes: scopes,
     });
-    if (saveError || saved !== true) throw new Error("Não foi possível salvar a autorização TikTok Shop.");
+    if (saveError || saved !== true) throw new Error("Não foi possível salvar a autorização da conta de criador.");
     return finish("connected");
   } catch {
     // Não incluir o erro bruto: ele pode conter parâmetros da URL OAuth.

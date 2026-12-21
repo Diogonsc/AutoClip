@@ -62,7 +62,7 @@ describe('affiliate product normalization', () => {
     }, workspaceId, connectionId, syncedAt);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].image_url, null);
-    assert.equal(rows[0].title, 'Produto TikTok Shop');
+    assert.equal(rows[0].title, 'Produto de afiliado');
     assert.deepEqual(mapAffiliateProducts({}, workspaceId, connectionId, syncedAt), []);
   });
 

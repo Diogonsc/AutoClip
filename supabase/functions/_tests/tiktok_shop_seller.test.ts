@@ -37,7 +37,7 @@ test('Seller client handles authorized shops, repeated page tokens and API failu
   const shops = await client(async () => new Response(JSON.stringify({ code: 0, data: { shops: [{ id: '7495028847767946451', cipher: 'cipher', region: 'BR' }, { id: 'bad' }] } }))).authorizedShops();
   assert.equal(shops[0]?.shop_id, '7495028847767946451');
   await assert.rejects(client(async () => new Response('', { status: 429 })).authorizedShops(), (error: unknown) => error instanceof ShopApiError && error.code === 'rate_limited');
-  await assert.rejects(client(async () => new Response(JSON.stringify({ code: 0, data: { products: null } }))).searchProducts({ shopCipher: 'cipher' }), /TikTok Shop request failed/);
+  await assert.rejects(client(async () => new Response(JSON.stringify({ code: 0, data: { products: null } }))).searchProducts({ shopCipher: 'cipher' }), /Connected-store request failed/);
 });
 
 test('Get Product detail calls the 202309 endpoint with shop_cipher', async () => {

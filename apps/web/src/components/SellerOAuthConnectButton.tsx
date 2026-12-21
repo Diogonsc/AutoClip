@@ -56,7 +56,7 @@ export function SellerOAuthConnectButton({
 
   return <div>
     <Button type="button" onClick={() => void connect()} disabled={loading} aria-describedby={error ? "seller-oauth-error" : undefined}>
-      {loading ? "Conectando…" : "Conectar loja TikTok Shop"}
+      {loading ? "Conectando…" : "Conectar minha loja"}
     </Button>
     {error ? <p id="seller-oauth-error" role="alert">{error}</p> : null}
   </div>;

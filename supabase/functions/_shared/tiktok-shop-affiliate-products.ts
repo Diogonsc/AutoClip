@@ -155,7 +155,7 @@ export function mapAffiliateProducts(
         connection_id: connectionId,
         external_product_id: text(product.product_id) ?? text(product.id) ?? '',
         title: text(product.title) ?? text(product.product_name) ??
-          text(product.name) ?? 'Produto TikTok Shop',
+          text(product.name) ?? 'Produto de afiliado',
         description: text(product.description),
         image_url: imageUrl(product),
         detail_url: httpsUrl(product.detail_link) ?? httpsUrl(product.detail_url),

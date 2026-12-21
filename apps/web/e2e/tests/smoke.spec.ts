@@ -195,13 +195,13 @@ test('Seller DEMO percorre nove cenários localmente, permanece isolada por work
   });
   await login(page);
   await page.goto('/tiktok-shop', { waitUntil: 'networkidle' });
-  await expect(page.getByRole('heading', { name: 'TikTok Shop Seller' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Loja e afiliados' })).toBeVisible();
   await expect(page.getByText('DEMO LOCAL')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Conectar loja TikTok Shop' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Conectar minha loja' })).toBeDisabled();
 
   const expected = new Map([
     ['Desconectada', 'Nenhuma loja Seller está conectada neste workspace.'],
-    ['Pendente', 'A autorização está aguardando retorno do TikTok Shop.'],
+    ['Pendente', 'A autorização da loja está aguardando retorno.'],
     ['Conectada', 'A loja sintética está conectada apenas para revisão da interface.'],
     ['Recusada', 'A autorização foi recusada no cenário de demonstração.'],
     ['Expirada', 'A autorização de demonstração expirou e exige nova conexão.'],

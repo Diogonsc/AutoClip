@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
             });
             const body = await response.json().catch(() => null) as { error?: string; video_id?: string; message?: string } | null;
             if (response.status === 409 && body?.error === 'shop_publish_reconciliation_required') throw new ShopPublishReconciliationError();
-            if (!response.ok || !body?.video_id) throw new Error(body?.message ?? 'Falha ao enviar vídeo para TikTok Shop.');
+            if (!response.ok || !body?.video_id) throw new Error(body?.message ?? 'Falha ao enviar o vídeo com produto.');
             return { videoId: body.video_id };
           },
           async status(videoId) {
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
               body: JSON.stringify({ action: 'status', video_id: videoId }),
             });
             const body = await response.json().catch(() => null) as { status?: string; reason?: string; message?: string } | null;
-            if (!response.ok || !body?.status) throw new Error(body?.message ?? 'Falha ao consultar TikTok Shop.');
+            if (!response.ok || !body?.status) throw new Error(body?.message ?? 'Falha ao consultar a publicação com produto.');
             return { status: body.status, reason: body.reason };
           },
         },
