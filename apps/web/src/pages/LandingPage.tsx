@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
-  BarChart3,
+  BadgePercent,
+  Building2,
   CircleAlert,
   CalendarDays,
   Check,
@@ -10,9 +11,14 @@ import {
   Clapperboard,
   Clock3,
   FileImage,
+  FolderOpen,
+  History,
   Layers3,
   Menu,
-  UsersRound,
+  Package,
+  Scissors,
+  ShoppingBag,
+  Store,
   Video,
   X,
 } from "lucide-react";
@@ -23,7 +29,17 @@ const faqs = [
   {
     question: "O que é o AutoClipe?",
     answer:
-      "É uma plataforma para organizar canais TikTok, preparar conteúdos, planejar publicações e acompanhar seus estados em um workspace.",
+      "É uma plataforma para operar vídeos com produto: organizar canais TikTok, preparar conteúdos, vincular produtos da própria loja ou de afiliados quando a conta é elegível, agendar em lote e acompanhar cada publicação em um workspace.",
+  },
+  {
+    question: "Produtos da minha loja e de afiliados usam o mesmo agendamento?",
+    answer:
+      "Sim. Post comum, produto da própria loja e produto de afiliado seguem o mesmo fluxo de preparação e agendamento; o que muda é a origem do produto vinculado. A disponibilidade depende da elegibilidade da conta, das permissões concedidas e das regras da plataforma.",
+  },
+  {
+    question: "Para quem o AutoClipe foi feito?",
+    answer:
+      "Para lojistas que divulgam o próprio catálogo, afiliados que publicam produtos de terceiros e agências ou profissionais que operam várias contas e precisam revisar o planejamento antes de publicar.",
   },
   {
     question: "Posso conectar várias contas TikTok?",
@@ -56,9 +72,9 @@ const faqs = [
       "A área de histórico mostra estados como agendada, em processamento, publicada, enviada ao Inbox, com falha ou aguardando alguma ação. O resultado também depende das respostas e capacidades do TikTok.",
   },
   {
-    question: "Como funcionam os planos e limites?",
+    question: "Como funciona o piloto e os limites?",
     answer:
-      "Os limites de contas e publicações são aplicados por workspace e podem variar conforme o plano. Preços e condições comerciais ainda não estão confirmados para divulgação nesta página; não há promessa de teste grátis.",
+      "Estamos validando a operação com lojistas, afiliados e agências. Limites de contas e publicações são aplicados por workspace e podem variar conforme o plano. Preços e condições comerciais ainda não estão confirmados para divulgação nesta página; criar uma conta não garante acesso ao piloto, período gratuito ou assinatura.",
   },
   {
     question: "O AutoClipe publica automaticamente em todos os casos?",
@@ -111,9 +127,10 @@ export default function LandingPage() {
           </Link>
 
           <nav aria-label="Navegação principal" className="lp-desktop-nav">
+            <a href="#loja-afiliados">Loja e afiliados</a>
+            <a href="#para-quem">Para quem</a>
             <a href="#recursos">Recursos</a>
-            <a href="#como-funciona">Como funciona</a>
-            <a href="#planos">Planos</a>
+            <a href="#planos">Piloto</a>
             <a href="#faq">FAQ</a>
           </nav>
 
@@ -144,9 +161,11 @@ export default function LandingPage() {
             hidden={!menuOpen}
             id="landing-v2-mobile-menu"
           >
+            <a href="#loja-afiliados" onClick={closeMenu}>Loja e afiliados</a>
+            <a href="#para-quem" onClick={closeMenu}>Para quem</a>
             <a href="#recursos" onClick={closeMenu}>Recursos</a>
             <a href="#como-funciona" onClick={closeMenu}>Como funciona</a>
-            <a href="#planos" onClick={closeMenu}>Planos</a>
+            <a href="#planos" onClick={closeMenu}>Piloto</a>
             <a href="#faq" onClick={closeMenu}>Perguntas frequentes</a>
             <div className="lp-mobile-actions">
               <Link className="lp-button lp-button-secondary" onClick={closeMenu} to="/login">
@@ -165,27 +184,28 @@ export default function LandingPage() {
           <div className="lp-hero-copy">
             <p className="lp-eyebrow">
               <span aria-hidden="true" className="lp-eyebrow-rule" />
-              Uma plataforma. Todas as suas contas.
+              Vídeos com produto, sem operação repetitiva
             </p>
             <h1 id="lp-hero-title">
-              Seu TikTok organizado.
-              <span>Seu tempo de volta.</span>
+              Poste vídeos que vendem.
+              <span>Sem refazer o fluxo.</span>
             </h1>
             <p className="lp-hero-description">
-              Gerencie múltiplas contas TikTok, organize vídeos e carrosséis e
-              planeje publicações em lote em um só lugar.
+              Produtos da sua loja e de afiliados no mesmo agendamento, com
+              múltiplas contas, revisão em lote e acompanhamento de cada
+              publicação.
             </p>
             <ul aria-label="Principais benefícios" className="lp-hero-benefits">
-              <li><CalendarDays aria-hidden="true" /> Agendamento em lote</li>
+              <li><ShoppingBag aria-hidden="true" /> Loja e afiliados</li>
               <li><Layers3 aria-hidden="true" /> Múltiplas contas</li>
-              <li><BarChart3 aria-hidden="true" /> Gestão e relatórios</li>
+              <li><CalendarDays aria-hidden="true" /> Agendamento em lote</li>
             </ul>
             <div className="lp-hero-actions">
               <Link className="lp-button lp-button-primary" to="/cadastro">
                 Criar conta <ArrowRight aria-hidden="true" />
               </Link>
-              <a className="lp-button lp-button-secondary" href="#recursos">
-                Explorar recursos <ArrowUpRight aria-hidden="true" />
+              <a className="lp-button lp-button-secondary" href="#loja-afiliados">
+                Ver loja e afiliados <ArrowUpRight aria-hidden="true" />
               </a>
             </div>
           </div>
@@ -193,17 +213,64 @@ export default function LandingPage() {
           <ProductPreview />
         </section>
 
+        <section aria-labelledby="lp-commerce-title" className="lp-commerce-section lp-container" id="loja-afiliados">
+          <div className="lp-commerce-copy">
+            <p className="lp-eyebrow">01 / LOJA E AFILIADOS</p>
+            <h2 id="lp-commerce-title">Um vídeo. Um produto. Um só fluxo.</h2>
+            <p>
+              Escolha se a publicação é comum, leva um produto da sua loja ou
+              um produto de afiliado. A preparação, a revisão e o agendamento
+              continuam os mesmos.
+            </p>
+            <ul className="lp-commerce-points">
+              <li><Check aria-hidden="true" /> Catálogo da loja sincronizado quando a conta é elegível</li>
+              <li><Check aria-hidden="true" /> Produtos de afiliados com informações para revisar antes de postar</li>
+              <li><Check aria-hidden="true" /> Mesmo lote para contas, horários e origens de produto diferentes</li>
+            </ul>
+            <p className="lp-commerce-note">
+              Recursos de produto dependem de elegibilidade, permissões da
+              conta e regras da plataforma. O AutoClipe não promete aprovação
+              nem resultados de vendas.
+            </p>
+          </div>
+          <ProductSelectorVisual />
+        </section>
+
+        <section aria-labelledby="lp-audiences-title" className="lp-audiences-section lp-container" id="para-quem">
+          <div className="lp-section-heading">
+            <p className="lp-eyebrow">PARA QUEM VENDE COM VÍDEO</p>
+            <h2 id="lp-audiences-title">Feito para quem posta produto todo dia.</h2>
+          </div>
+          <div className="lp-audiences-grid">
+            <article className="lp-audience-card">
+              <span aria-hidden="true" className="lp-audience-icon"><Store /></span>
+              <h3>Lojista</h3>
+              <p>Divulgue o próprio catálogo sem remontar cada publicação do zero.</p>
+            </article>
+            <article className="lp-audience-card">
+              <span aria-hidden="true" className="lp-audience-icon"><BadgePercent /></span>
+              <h3>Afiliado</h3>
+              <p>Organize produtos de terceiros, contas e horários em uma rotina revisável.</p>
+            </article>
+            <article className="lp-audience-card">
+              <span aria-hidden="true" className="lp-audience-icon"><Building2 /></span>
+              <h3>Agência</h3>
+              <p>Opere contas de clientes com workspace, lote e histórico compartilhado.</p>
+            </article>
+          </div>
+        </section>
+
         <section aria-labelledby="lp-accounts-title" className="lp-editorial-section lp-container" id="recursos">
           <EditorialFeature
-            description="Reúna seus canais TikTok no mesmo workspace e organize aqueles que fazem parte do mesmo fluxo de trabalho."
-            eyebrow="01 / ORGANIZAÇÃO"
+            description="Reúna canais de loja, afiliado e clientes no mesmo workspace, sem misturar a operação de cada conta."
+            eyebrow="02 / ORGANIZAÇÃO"
             title="Todas as suas contas. Uma operação mais simples."
             visual={<AccountsVisual />}
           />
 
           <EditorialFeature
-            description="Prepare conteúdos para diferentes canais e horários. Revise cada linha antes de confirmar o agendamento em lote."
-            eyebrow="02 / PLANEJAMENTO"
+            description="Prepare vídeos com ou sem produto para diferentes canais e horários. Revise cada linha antes de confirmar o agendamento em lote."
+            eyebrow="03 / PLANEJAMENTO"
             reverse
             title="Agende em lote. Revise com clareza."
             visual={<BatchVisual />}
@@ -213,16 +280,22 @@ export default function LandingPage() {
         <section aria-labelledby="lp-formats-title" className="lp-format-section">
           <div className="lp-container lp-format-layout">
             <div className="lp-format-intro">
-              <p className="lp-eyebrow">03 / PUBLICAÇÃO E ACOMPANHAMENTO</p>
-              <h2 id="lp-formats-title">Conteúdo preparado. Próxima etapa sempre clara.</h2>
+              <p className="lp-eyebrow">04 / PRODUÇÃO E ACOMPANHAMENTO</p>
+              <h2 id="lp-formats-title">Do corte ao histórico, sem trocar de ferramenta.</h2>
               <p>
-                Organize formatos compatíveis e acompanhe o estado de cada item
-                no histórico de publicações.
+                Edite, guarde na biblioteca, coloque no calendário e acompanhe
+                o estado de cada publicação.
               </p>
             </div>
             <div className="lp-format-showcase">
               <FormatsVisual />
               <StatusVisual />
+            </div>
+            <div aria-label="Ferramentas de produção e acompanhamento" className="lp-tools-grid" role="list">
+              <div role="listitem"><Scissors aria-hidden="true" /><strong>Editor</strong><span>Corte e ajuste o vídeo</span></div>
+              <div role="listitem"><FolderOpen aria-hidden="true" /><strong>Biblioteca</strong><span>Reutilize suas mídias</span></div>
+              <div role="listitem"><CalendarDays aria-hidden="true" /><strong>Calendário</strong><span>Veja a rotina da semana</span></div>
+              <div role="listitem"><History aria-hidden="true" /><strong>Histórico</strong><span>Acompanhe cada estado</span></div>
             </div>
             <p className="lp-format-note">
               Fotos e carrosséis exigem Direct Post e permissões do TikTok. No
@@ -235,28 +308,28 @@ export default function LandingPage() {
         <section aria-labelledby="lp-process-title" className="lp-process-section lp-container" id="como-funciona">
           <div className="lp-section-heading">
             <p className="lp-eyebrow">UM FLUXO, TRÊS ETAPAS</p>
-            <h2 id="lp-process-title">Da conexão ao acompanhamento.</h2>
+            <h2 id="lp-process-title">Da conta ao vídeo com produto.</h2>
           </div>
           <ol className="lp-process-rail">
             <li>
               <span className="lp-step-number">01</span>
               <div>
-                <h3>Conecte suas contas</h3>
-                <p>Autorize os canais TikTok que farão parte do seu workspace.</p>
+                <h3>Conecte contas e produtos</h3>
+                <p>Autorize os canais e, quando elegível, a loja ou a conta de afiliado.</p>
               </div>
             </li>
             <li>
               <span className="lp-step-number">02</span>
               <div>
-                <h3>Prepare seus conteúdos</h3>
-                <p>Escolha formatos, canais e horários para cada publicação.</p>
+                <h3>Prepare vídeo e produto</h3>
+                <p>Escolha a mídia, a origem do produto, o canal e o horário.</p>
               </div>
             </li>
             <li>
               <span className="lp-step-number">03</span>
               <div>
-                <h3>Agende e acompanhe</h3>
-                <p>Revise o planejamento e acompanhe cada etapa no histórico.</p>
+                <h3>Agende em lote e acompanhe</h3>
+                <p>Revise o planejamento e veja o estado de cada item no histórico.</p>
               </div>
             </li>
           </ol>
@@ -265,18 +338,18 @@ export default function LandingPage() {
         <section aria-labelledby="lp-plan-title" className="lp-availability-section" id="planos">
           <div className="lp-container lp-availability-layout">
             <div>
-              <p className="lp-eyebrow">PLANOS E DISPONIBILIDADE</p>
-              <h2 id="lp-plan-title">Organização que acompanha o seu workspace.</h2>
+              <p className="lp-eyebrow">PILOTO E VALIDAÇÃO</p>
+              <h2 id="lp-plan-title">Validando com quem vende todos os dias.</h2>
             </div>
             <div className="lp-availability-copy">
               <p>
-                Os limites de contas e publicações variam conforme o plano e
-                podem ser consultados na área Plano e consumo após entrar.
+                Estamos testando a operação com lojistas, afiliados e agências
+                para ajustar o fluxo antes de abrir condições comerciais.
               </p>
               <p>
-                Preços e condições comerciais ainda não estão aprovados para
-                divulgação pública. Criar uma conta não promete período gratuito
-                nem assinatura.
+                Preços ainda não estão aprovados para divulgação pública.
+                Criar uma conta não garante acesso ao piloto, período gratuito,
+                assinatura ou recursos de produto sem elegibilidade.
               </p>
               <Link className="lp-text-link" to="/cadastro">
                 Conhecer o AutoClipe <ArrowRight aria-hidden="true" />
@@ -290,8 +363,8 @@ export default function LandingPage() {
             <p className="lp-eyebrow">PERGUNTAS FREQUENTES</p>
             <h2 id="lp-faq-title">Antes de começar.</h2>
             <p>
-              Respostas diretas sobre contas, formatos, agendamento e o que
-              depende das permissões do TikTok.
+              Respostas diretas sobre loja, afiliados, contas, agendamento e
+              o que depende de elegibilidade e permissões da plataforma.
             </p>
           </div>
           <div className="lp-faq-list">
@@ -310,8 +383,8 @@ export default function LandingPage() {
         <section aria-labelledby="lp-close-title" className="lp-close-section lp-container" id="contato">
           <div className="lp-close-band">
             <div>
-              <p className="lp-eyebrow">MENOS REPETIÇÃO. MAIS CLAREZA.</p>
-              <h2 id="lp-close-title">Seu conteúdo merece uma operação mais simples.</h2>
+              <p className="lp-eyebrow">MENOS REPETIÇÃO. MAIS ROTINA.</p>
+              <h2 id="lp-close-title">Mais vídeos com produto no ar, sem retrabalho.</h2>
             </div>
             <Link className="lp-button lp-button-primary" to="/cadastro">
               Criar conta <ArrowRight aria-hidden="true" />
@@ -343,6 +416,49 @@ function ProductPreview() {
         />
       </div>
     </figure>
+  );
+}
+
+function ProductSelectorVisual() {
+  const origins = [
+    { icon: Video, label: "Post comum", note: "Sem produto vinculado", selected: false },
+    { icon: Store, label: "Minha loja", note: "Produto do seu catálogo", selected: true },
+    { icon: BadgePercent, label: "Afiliado", note: "Produto de terceiros", selected: false },
+  ];
+
+  return (
+    <div aria-label="Demonstração ilustrativa do seletor de origem do produto" className="lp-product-selector">
+      <div className="lp-visual-header">
+        <span>Produto da publicação</span>
+        <span>Exemplo</span>
+      </div>
+      <div aria-label="Origens de produto de exemplo" className="lp-origin-options" role="list">
+        {origins.map(({ icon: Icon, label, note, selected }) => (
+          <div
+            aria-current={selected ? "true" : undefined}
+            className={`lp-origin-option${selected ? " lp-origin-selected" : ""}`}
+            key={label}
+            role="listitem"
+          >
+            <span aria-hidden="true" className="lp-origin-icon"><Icon /></span>
+            <span><strong>{label}</strong><small>{note}</small></span>
+            {selected ? <Check aria-label="Selecionado no exemplo" /> : null}
+          </div>
+        ))}
+      </div>
+      <div className="lp-selected-product">
+        <span aria-hidden="true" className="lp-selected-product-art"><Package /></span>
+        <div>
+          <strong>Produto demonstrativo da loja</strong>
+          <p>Preço e estoque para revisar antes de agendar.</p>
+        </div>
+        <span className="lp-selected-product-state">Pronto para revisar</span>
+      </div>
+      <p className="lp-product-selector-note">
+        <ShoppingBag aria-hidden="true" />
+        A origem muda; o fluxo de agendamento continua o mesmo.
+      </p>
+    </div>
   );
 }
 
@@ -498,13 +614,14 @@ function LandingFooter() {
             <span aria-hidden="true" className="lp-brand-mark"><Clapperboard /></span>
             <span>AutoClipe</span>
           </Link>
-          <p>Organize canais e publicações TikTok em um só lugar.</p>
+          <p>Opere vídeos com produtos da sua loja e de afiliados em um só lugar.</p>
         </div>
         <nav aria-label="Navegação do rodapé" className="lp-footer-column">
           <h2>Plataforma</h2>
+          <a href="#loja-afiliados">Loja e afiliados</a>
+          <a href="#para-quem">Para quem</a>
           <a href="#recursos">Recursos</a>
-          <a href="#como-funciona">Como funciona</a>
-          <a href="#planos">Planos</a>
+          <a href="#planos">Piloto</a>
           <a href="#faq">Perguntas frequentes</a>
         </nav>
         <nav aria-label="Documentos legais" className="lp-footer-column">
@@ -525,7 +642,7 @@ function LandingFooter() {
       <div className="lp-footer-bottom">
         <div className="lp-container">
           <span>© {new Date().getFullYear()} AutoClipe. Todos os direitos reservados.</span>
-          <span>Feito para uma operação TikTok mais organizada.</span>
+          <span>Feito para lojistas, afiliados e agências.</span>
         </div>
       </div>
     </footer>
