@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
-import { Clapperboard } from "lucide-react";
+import { Clapperboard, Eye, EyeOff } from "lucide-react";
 import { ModeToggle } from "../components/mode-toggle";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -17,6 +17,51 @@ import { Input } from "../components/ui/input";
 
 const authInputClassName = "h-11 px-3.5 text-base md:text-base";
 const authButtonClassName = "h-11 w-full px-4 text-base";
+
+function PasswordInput({
+  value,
+  onChange,
+  autoComplete,
+  required,
+  minLength,
+  autoFocus,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  required?: boolean;
+  minLength?: number;
+  autoFocus?: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <Input
+        className={`${authInputClassName} pr-12`}
+        type={visible ? "text" : "password"}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={autoComplete}
+        required={required}
+        minLength={minLength}
+        autoFocus={autoFocus}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+        aria-pressed={visible}
+        className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        {visible ? (
+          <EyeOff className="size-5" aria-hidden="true" />
+        ) : (
+          <Eye className="size-5" aria-hidden="true" />
+        )}
+      </button>
+    </div>
+  );
+}
 
 function AuthShell({
   title,
@@ -90,11 +135,9 @@ export function LoginPage() {
           />
         </Field>
         <Field label="Senha">
-          <Input
-            className={authInputClassName}
-            type="password"
+          <PasswordInput
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={setPassword}
             autoComplete="current-password"
             required
           />
@@ -174,11 +217,9 @@ export function SignupPage() {
           />
         </Field>
         <Field label="Senha" hint="Mínimo de 8 caracteres.">
-          <Input
-            className={authInputClassName}
-            type="password"
+          <PasswordInput
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={setPassword}
             autoComplete="new-password"
             required
             minLength={8}
@@ -285,11 +326,9 @@ export function ResetPasswordPage() {
     <AuthShell title="Nova senha">
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Nova senha">
-          <Input
-            className={authInputClassName}
-            type="password"
+          <PasswordInput
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={setPassword}
             autoComplete="new-password"
             required
             minLength={8}
