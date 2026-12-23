@@ -15,6 +15,9 @@ import { ErrorBox, Field } from "../components/ui";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 
+const authInputClassName = "h-11 px-3.5 text-base md:text-base";
+const authButtonClassName = "h-11 w-full px-4 text-base";
+
 function AuthShell({
   title,
   description,
@@ -77,6 +80,7 @@ export function LoginPage() {
       <form onSubmit={submit} className="grid gap-4">
         <Field label="E-mail">
           <Input
+            className={authInputClassName}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -87,6 +91,7 @@ export function LoginPage() {
         </Field>
         <Field label="Senha">
           <Input
+            className={authInputClassName}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -95,7 +100,7 @@ export function LoginPage() {
           />
         </Field>
         <ErrorBox error={error} />
-        <Button type="submit" disabled={busy} className="w-full">{busy ? "Entrando…" : "Entrar"}</Button>
+        <Button type="submit" disabled={busy} className={authButtonClassName}>{busy ? "Entrando…" : "Entrar"}</Button>
       </form>
       <p className="m-0 text-center text-sm text-muted-foreground">
         <Link to="/esqueci-senha">Esqueci minha senha</Link> ·{" "}
@@ -149,6 +154,7 @@ export function SignupPage() {
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Nome">
           <Input
+            className={authInputClassName}
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
@@ -159,6 +165,7 @@ export function SignupPage() {
         </Field>
         <Field label="E-mail">
           <Input
+            className={authInputClassName}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -168,6 +175,7 @@ export function SignupPage() {
         </Field>
         <Field label="Senha" hint="Mínimo de 8 caracteres.">
           <Input
+            className={authInputClassName}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -177,7 +185,7 @@ export function SignupPage() {
           />
         </Field>
         <ErrorBox error={error} />
-        <Button type="submit" disabled={busy} className="w-full">{busy ? "Criando…" : "Criar conta"}</Button>
+        <Button type="submit" disabled={busy} className={authButtonClassName}>{busy ? "Criando…" : "Criar conta"}</Button>
       </form>
       <p className="m-0 text-center text-sm text-muted-foreground">
         Já tem conta? <Link to="/login">Entrar</Link>
@@ -218,6 +226,7 @@ export function ForgotPasswordPage() {
         <form onSubmit={submit} className="grid gap-4">
           <Field label="E-mail">
             <Input
+              className={authInputClassName}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -226,7 +235,7 @@ export function ForgotPasswordPage() {
             />
           </Field>
           <ErrorBox error={error} />
-          <Button type="submit" disabled={busy} className="w-full">{busy ? "Enviando…" : "Enviar link"}</Button>
+          <Button type="submit" disabled={busy} className={authButtonClassName}>{busy ? "Enviando…" : "Enviar link"}</Button>
         </form>
       )}
       <p className="m-0 text-center text-sm text-muted-foreground">
@@ -277,6 +286,7 @@ export function ResetPasswordPage() {
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Nova senha">
           <Input
+            className={authInputClassName}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -287,7 +297,7 @@ export function ResetPasswordPage() {
           />
         </Field>
         <ErrorBox error={error} />
-        <Button type="submit" disabled={busy} className="w-full">{busy ? "Salvando…" : "Salvar senha"}</Button>
+        <Button type="submit" disabled={busy} className={authButtonClassName}>{busy ? "Salvando…" : "Salvar senha"}</Button>
       </form>
     </AuthShell>
   );
