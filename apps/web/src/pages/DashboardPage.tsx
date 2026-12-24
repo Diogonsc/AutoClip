@@ -167,7 +167,7 @@ export default function DashboardPage() {
         </Notice>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {stats.map((s) => (
           <Card key={s.l} size="sm">
             <CardContent className="grid gap-1">
