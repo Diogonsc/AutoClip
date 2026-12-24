@@ -19,7 +19,7 @@ export default function AccountGroupsModal({ groups, members, channels, selected
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [color, setColor] = useState("#e0a24a");
+  const [color, setColor] = useState("#fe2c55");
   const [activeId, setActiveId] = useState(groups[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const refresh = () => Promise.all([
@@ -61,7 +61,7 @@ export default function AccountGroupsModal({ groups, members, channels, selected
           <Field label={active ? "Editar grupo" : "Novo grupo"}><Input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} placeholder="Ex.: Contas principais" /></Field>
           <Field label="Descrição (opcional)"><Textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} /></Field>
           <Field label="Cor"><Input type="color" value={color} onChange={(event) => setColor(event.target.value)} className="h-10 w-16 p-1" /></Field>
-          <div className="flex flex-wrap gap-2"><Button type="submit" disabled={create.isPending || save.isPending}>{active ? "Salvar grupo" : "Criar grupo"}</Button>{active && <Button type="button" variant="outline" onClick={() => { setActiveId(""); setName(""); setDescription(""); setColor("#e0a24a"); }}>Novo grupo</Button>}{active && <Button type="button" variant="destructive" disabled={removeGroup.isPending} onClick={() => removeGroup.mutate(active.id)}>Excluir grupo</Button>}</div>
+          <div className="flex flex-wrap gap-2"><Button type="submit" disabled={create.isPending || save.isPending}>{active ? "Salvar grupo" : "Criar grupo"}</Button>{active && <Button type="button" variant="outline" onClick={() => { setActiveId(""); setName(""); setDescription(""); setColor("#fe2c55"); }}>Novo grupo</Button>}{active && <Button type="button" variant="destructive" disabled={removeGroup.isPending} onClick={() => removeGroup.mutate(active.id)}>Excluir grupo</Button>}</div>
         </form>}
         {active && <>
           <Notice tone="info">{selectedChannelIds.length} conta(s) selecionada(s) na lista. Adicionar ao grupo não altera conexões OAuth.</Notice>

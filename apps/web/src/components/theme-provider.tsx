@@ -14,7 +14,7 @@ type ResolvedTheme = "light" | "dark";
 const STORAGE_KEY = "autoclip-theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const THEME_COLOR: Record<ResolvedTheme, string> = {
-  dark: "#10243e",
+  dark: "#121414",
   light: "#e2e7ed",
 };
 
