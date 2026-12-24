@@ -120,9 +120,12 @@ export default function LandingPage() {
             onClick={closeMenu}
             to="/"
           >
-            <span aria-hidden="true" className="lp-brand-mark">
-              <Clapperboard />
-            </span>
+            <img
+              src="/android-chrome-512x512.png"
+              alt=""
+              aria-hidden="true"
+              className="lp-brand-mark"
+            />
             <span>AutoClipe</span>
           </Link>
 
