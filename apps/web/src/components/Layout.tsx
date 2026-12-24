@@ -97,7 +97,7 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
   );
 }
 
-function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarBody({ onNavigate, collapsed = false }: { onNavigate?: () => void; collapsed?: boolean }) {
   const { user, signOut } = useAuth();
   const { workspaces, current, setCurrentId, role, canAdmin } = useWorkspace();
   const isPlatformOwner = usePlatformOwner(user?.id);
@@ -114,13 +114,13 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
           <Clapperboard className="size-5" aria-hidden="true" />
         </span>
-        <span className="grid leading-tight">
+        <span className={cn("grid leading-tight", collapsed && "hidden")}>
           <strong className="font-heading text-base">AutoClipe</strong>
           <small className="text-xs text-muted-foreground">workspace</small>
         </span>
       </div>
 
-      <div className="grid gap-1.5 px-4 pb-4">
+      <div className={cn("grid gap-1.5 px-4 pb-4", collapsed && "hidden")}>
         <span className="text-xs font-medium text-muted-foreground">
           Workspace ativo
         </span>
@@ -155,13 +155,13 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       >
         {groups.map((group) => (
           <div className="grid gap-0.5" key={group.label}>
-            <span className="px-3 pb-1 text-xs font-medium text-muted-foreground">
+            <span className={cn("px-3 pb-1 text-xs font-medium text-muted-foreground", collapsed && "hidden")}>
               {group.label}
             </span>
             {group.items.map(({ to, label, end, icon: Icon }) => (
-              <NavLink key={to} to={to} end={end} className={navLinkClass}>
+              <NavLink key={to} to={to} end={end} title={collapsed ? label : undefined} className={(state) => cn(navLinkClass(state), collapsed && "justify-center px-2")}>
                 <Icon aria-hidden="true" />
-                <span>{label}</span>
+                <span className={cn(collapsed && "hidden")}>{label}</span>
               </NavLink>
             ))}
           </div>
@@ -176,7 +176,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
             {(user?.email?.[0] ?? "U").toUpperCase()}
           </AvatarFallback>
         </Avatar>
-        <span className="grid min-w-0 flex-1 leading-tight">
+        <span className={cn("grid min-w-0 flex-1 leading-tight", collapsed && "hidden")}>
           <strong
             className="truncate text-sm font-medium"
             title={user?.email ?? ""}
@@ -269,12 +269,12 @@ export default function Layout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className={cn("min-h-screen md:grid", sidebarCollapsed ? "md:grid-cols-[minmax(0,1fr)]" : "md:grid-cols-[16rem_minmax(0,1fr)]")}>
+    <div className={cn("min-h-screen md:grid", sidebarCollapsed ? "md:grid-cols-[4.5rem_minmax(0,1fr)]" : "md:grid-cols-[16rem_minmax(0,1fr)]")}>
       <aside
         id="app-sidebar"
-        className={cn("sticky top-0 hidden h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground", !sidebarCollapsed && "md:flex")}
+        className={cn("sticky top-0 hidden h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground", "md:flex")}
       >
-        <SidebarBody />
+        <SidebarBody collapsed={sidebarCollapsed} />
       </aside>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
