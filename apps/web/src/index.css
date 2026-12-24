@@ -5,101 +5,100 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Paleta derivada das telas de referência: base quase-preta azulada,
- * superfícies em ardósia violeta e um único acento lilás (#8f78d0).
- * O tema claro usa a mesma matiz (≈ 265°) com superfícies lavanda bem
- * claras, para que os dois temas pareçam o mesmo produto.
+ * Identidade AutoClipe (Diogo, 2026-12-24): Azul Comando #10243E,
+ * Névoa de aço #E2E7ED e Âmbar latão #E0A24A. Tema claro sobre a névoa,
+ * tema escuro sobre o azul comando, âmbar como acento nos dois.
  */
 :root {
   --radius: 0.625rem;
 
-  --background: #faf9f7;
-  --foreground: #1d1b18;
-  --card: #ffffff;
-  --card-foreground: #1d1b18;
-  --popover: #ffffff;
-  --popover-foreground: #1d1b18;
+  --background: #e2e7ed;
+  --foreground: #10243e;
+  --card: #f4f7fa;
+  --card-foreground: #10243e;
+  --popover: #f4f7fa;
+  --popover-foreground: #10243e;
 
-  --primary: #4f46a5;
-  --primary-foreground: #ffffff;
+  --primary: #10243e;
+  --primary-foreground: #e2e7ed;
 
-  --secondary: #efedf6;
-  --secondary-foreground: #37306b;
-  --muted: #f2f0ea;
-  --muted-foreground: #5d594f;
-  --accent: #e9e6f5;
-  --accent-foreground: #3d3578;
+  --secondary: #d3dbe4;
+  --secondary-foreground: #10243e;
+  --muted: #dbe2ea;
+  --muted-foreground: #43566d;
+  --accent: #f3e3c8;
+  --accent-foreground: #7a5210;
 
   --destructive: #b4233a;
-  --border: #e6e2d9;
-  --input: #d8d2c6;
-  --ring: #6a5fc0;
+  --border: #c3cedb;
+  --input: #aebccb;
+  --ring: #c07f1f;
 
   --success: #0f766e;
   --warning: #92580a;
-  --info: #4f46a5;
+  --info: #1d4e7a;
 
-  --chart-1: #8b81c9;
-  --chart-2: #4f46a5;
+  --chart-1: #10243e;
+  --chart-2: #e0a24a;
   --chart-3: #0f766e;
-  --chart-4: #b45309;
-  --chart-5: #57534e;
+  --chart-4: #5b7a99;
+  --chart-5: #8a97a8;
 
-  --sidebar: #f4f2ec;
-  --sidebar-foreground: #3f3b34;
-  --sidebar-primary: #4f46a5;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e9e6f5;
-  --sidebar-accent-foreground: #37306b;
-  --sidebar-border: #e6e2d9;
-  --sidebar-ring: #6a5fc0;
+  --sidebar: #d8e0e9;
+  --sidebar-foreground: #10243e;
+  --sidebar-primary: #10243e;
+  --sidebar-primary-foreground: #e2e7ed;
+  --sidebar-accent: #f3e3c8;
+  --sidebar-accent-foreground: #7a5210;
+  --sidebar-border: #c3cedb;
+  --sidebar-ring: #c07f1f;
 
-  --glow: #faf9f7;
+  --glow: #e2e7ed;
 }
 
 .dark {
-  --background: #131211;
-  --foreground: #f4f1ea;
-  --card: #1c1a17;
-  --card-foreground: #f4f1ea;
-  --popover: #211e1a;
-  --popover-foreground: #f4f1ea;
+  --background: #10243e;
+  --foreground: #e2e7ed;
+  --card: #162e4d;
+  --card-foreground: #e2e7ed;
+  --popover: #1a3557;
+  --popover-foreground: #e2e7ed;
 
-  --primary: #a79beb;
-  --primary-foreground: #1b1830;
+  --primary: #e0a24a;
+  --primary-foreground: #10243e;
 
-  --secondary: #26231f;
-  --secondary-foreground: #e6e1d5;
-  --muted: #201d1a;
-  --muted-foreground: #a8a29a;
-  --accent: #2b2742;
-  --accent-foreground: #c9c2f2;
+  --secondary: #1d3a5c;
+  --secondary-foreground: #e2e7ed;
+  --muted: #18304f;
+  --muted-foreground: #aebccb;
+  --accent: #2a4568;
+  --accent-foreground: #f3d9ae;
 
   --destructive: #f08a9b;
-  --border: #302c27;
-  --input: #3a362f;
-  --ring: #a79beb;
+  --border: #2a4568;
+  --input: #355476;
+  --ring: #e0a24a;
 
   --success: #5ec8b4;
-  --warning: #e8c07a;
-  --info: #b3a9ee;
+  --warning: #e0a24a;
+  --info: #9fc3e8;
 
-  --chart-1: #b3a9ee;
-  --chart-2: #8b81c9;
+  --chart-1: #e0a24a;
+  --chart-2: #9fc3e8;
   --chart-3: #5ec8b4;
-  --chart-4: #e0a458;
-  --chart-5: #a8a29a;
+  --chart-4: #e2e7ed;
+  --chart-5: #aebccb;
 
-  --sidebar: #171512;
-  --sidebar-foreground: #d6d0c4;
-  --sidebar-primary: #a79beb;
-  --sidebar-primary-foreground: #1b1830;
-  --sidebar-accent: #26231f;
-  --sidebar-accent-foreground: #e6e1d5;
-  --sidebar-border: #2a2722;
-  --sidebar-ring: #a79beb;
+  --sidebar: #0c1c30;
+  --sidebar-foreground: #e2e7ed;
+  --sidebar-primary: #e0a24a;
+  --sidebar-primary-foreground: #10243e;
+  --sidebar-accent: #1d3a5c;
+  --sidebar-accent-foreground: #f3d9ae;
+  --sidebar-border: #1d3a5c;
+  --sidebar-ring: #e0a24a;
 
-  --glow: #131211;
+  --glow: #10243e;
 }
 
 @theme inline {
@@ -454,27 +453,27 @@ html {
 
 /* Landing Premium 2.0: tokens e componentes isolados do dashboard. */
 .landing-v2 {
-  --lp-bg: #faf9f7;
-  --lp-bg-raised: #ffffff;
-  --lp-surface: #ffffff;
-  --lp-surface-soft: #f2f0ea;
-  --lp-border: #e6e2d9;
-  --lp-border-strong: #d8d2c6;
-  --lp-text: #1d1b18;
-  --lp-muted: #5d594f;
-  --lp-accent: #4f46a5;
-  --lp-accent-strong: #433b8f;
-  --lp-accent-foreground: #ffffff;
-  --lp-accent-soft: #efedf6;
-  --lp-accent-border: #c9c2e8;
+  --lp-bg: #e2e7ed;
+  --lp-bg-raised: #eef2f6;
+  --lp-surface: #f4f7fa;
+  --lp-surface-soft: #dbe2ea;
+  --lp-border: #c3cedb;
+  --lp-border-strong: #aebccb;
+  --lp-text: #10243e;
+  --lp-muted: #43566d;
+  --lp-accent: #10243e;
+  --lp-accent-strong: #1d3a5c;
+  --lp-accent-foreground: #e2e7ed;
+  --lp-accent-soft: #f3e3c8;
+  --lp-accent-border: #e0a24a;
   --lp-success: #0f766e;
   --lp-success-soft: #e6f2ef;
   --lp-success-border: #b7dcd4;
   --lp-warning: #92580a;
   --lp-warning-soft: #f7eedd;
   --lp-warning-border: #e6cf9f;
-  --lp-focus: #6a5fc0;
-  --lp-shadow: 0 18px 44px rgb(29 27 24 / 8%);
+  --lp-focus: #c07f1f;
+  --lp-shadow: 0 18px 44px rgb(16 36 62 / 14%);
 
   position: relative;
   isolation: isolate;
@@ -486,26 +485,26 @@ html {
 }
 
 .dark .landing-v2 {
-  --lp-bg: #131211;
-  --lp-bg-raised: #171512;
-  --lp-surface: #1c1a17;
-  --lp-surface-soft: #23201c;
-  --lp-border: #302c27;
-  --lp-border-strong: #3f3a33;
-  --lp-text: #f4f1ea;
-  --lp-muted: #a8a29a;
-  --lp-accent: #a79beb;
-  --lp-accent-strong: #bdb2f0;
-  --lp-accent-foreground: #1b1830;
-  --lp-accent-soft: #262240;
-  --lp-accent-border: #4a4270;
+  --lp-bg: #10243e;
+  --lp-bg-raised: #0c1c30;
+  --lp-surface: #162e4d;
+  --lp-surface-soft: #1d3a5c;
+  --lp-border: #2a4568;
+  --lp-border-strong: #355476;
+  --lp-text: #e2e7ed;
+  --lp-muted: #aebccb;
+  --lp-accent: #e0a24a;
+  --lp-accent-strong: #eab267;
+  --lp-accent-foreground: #10243e;
+  --lp-accent-soft: #2a4568;
+  --lp-accent-border: #8a6420;
   --lp-success: #5ec8b4;
   --lp-success-soft: #17302b;
   --lp-success-border: #27544b;
   --lp-warning: #e8c07a;
   --lp-warning-soft: #33270f;
   --lp-warning-border: #5c4718;
-  --lp-focus: #b3a9ee;
+  --lp-focus: #e0a24a;
   --lp-shadow: 0 18px 44px rgb(0 0 0 / 32%);
 }
 
