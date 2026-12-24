@@ -141,9 +141,15 @@ export default function DashboardPage() {
       <ErrorBox error={channels.error ?? jobs.error} />
 
       {entitlement.data && (
-        <Notice tone="info">
-          <strong>{entitlement.data.plan_name}</strong>: {entitlement.data.connected_accounts}/{entitlement.data.connected_account_limit} contas conectadas e {entitlement.data.consumed_publications + entitlement.data.reserved_publications}/{entitlement.data.publication_limit} publicações neste ciclo. Armazenamento atual: {formatBytes(entitlement.data.storage_bytes)}; espaço liberado: {formatBytes(entitlement.data.deleted_storage_bytes)}.
-        </Notice>
+        <p className="text-sm text-muted-foreground">
+          <strong className="text-foreground">{entitlement.data.plan_name}</strong>
+          {" · "}
+          {entitlement.data.connected_accounts}/{entitlement.data.connected_account_limit} contas
+          {" · "}
+          {entitlement.data.consumed_publications + entitlement.data.reserved_publications}/{entitlement.data.publication_limit} publicações no ciclo
+          {" · "}
+          {formatBytes(entitlement.data.storage_bytes)} armazenados
+        </p>
       )}
 
       {settings.data && !settings.data.auto_publish_enabled && (
