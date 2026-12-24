@@ -6,45 +6,46 @@
 
 /*
  * Identidade AutoClipe (Diogo, 2026-12-24): Azul Comando #10243E (60%),
- * Névoa de aço #E2E7ED (30%) e Âmbar latão #E0A24A (10%). Azul domina
- * fundos e superfícies, névoa é texto e cartões, âmbar só acento/CTA.
+ * Névoa de aço #E2E7ED (30%) e Âmbar latão #E0A24A (10%). Tema escuro:
+ * azul domina. Tema claro: névoa domina o fundo, azul é texto/sidebar,
+ * âmbar só acento/CTA.
  */
 :root {
   --radius: 0.625rem;
 
-  --background: #10243e;
-  --foreground: #e2e7ed;
-  --card: #e2e7ed;
+  --background: #e2e7ed;
+  --foreground: #10243e;
+  --card: #f4f7fa;
   --card-foreground: #10243e;
-  --popover: #e2e7ed;
+  --popover: #f4f7fa;
   --popover-foreground: #10243e;
 
-  --primary: #e0a24a;
-  --primary-foreground: #10243e;
+  --primary: #10243e;
+  --primary-foreground: #e2e7ed;
 
-  --secondary: #1d3a5c;
-  --secondary-foreground: #e2e7ed;
-  --muted: #18304f;
-  --muted-foreground: #aebccb;
-  --accent: #2a4568;
-  --accent-foreground: #f3d9ae;
+  --secondary: #d3dbe4;
+  --secondary-foreground: #10243e;
+  --muted: #dbe2ea;
+  --muted-foreground: #43566d;
+  --accent: #f3e3c8;
+  --accent-foreground: #7a5210;
 
-  --destructive: #f08a9b;
-  --border: #2a4568;
-  --input: #355476;
-  --ring: #e0a24a;
+  --destructive: #b4233a;
+  --border: #c3cedb;
+  --input: #aebccb;
+  --ring: #c07f1f;
 
-  --success: #5ec8b4;
-  --warning: #e0a24a;
-  --info: #9fc3e8;
+  --success: #0f766e;
+  --warning: #92580a;
+  --info: #1d4e7a;
 
-  --chart-1: #e0a24a;
-  --chart-2: #9fc3e8;
-  --chart-3: #5ec8b4;
-  --chart-4: #e2e7ed;
-  --chart-5: #aebccb;
+  --chart-1: #10243e;
+  --chart-2: #e0a24a;
+  --chart-3: #0f766e;
+  --chart-4: #5b7a99;
+  --chart-5: #8a97a8;
 
-  --sidebar: #0c1c30;
+  --sidebar: #10243e;
   --sidebar-foreground: #e2e7ed;
   --sidebar-primary: #e0a24a;
   --sidebar-primary-foreground: #10243e;
@@ -53,7 +54,7 @@
   --sidebar-border: #1d3a5c;
   --sidebar-ring: #e0a24a;
 
-  --glow: #10243e;
+  --glow: #e2e7ed;
 }
 
 .dark {
@@ -453,19 +454,19 @@ html {
 
 /* Landing Premium 2.0: tokens e componentes isolados do dashboard. */
 .landing-v2 {
-  --lp-bg: #10243e;
-  --lp-bg-raised: #0c1c30;
-  --lp-surface: #162e4d;
-  --lp-surface-soft: #1d3a5c;
-  --lp-border: #2a4568;
-  --lp-border-strong: #355476;
-  --lp-text: #e2e7ed;
-  --lp-muted: #aebccb;
-  --lp-accent: #e0a24a;
-  --lp-accent-strong: #eab267;
-  --lp-accent-foreground: #10243e;
-  --lp-accent-soft: #2a4568;
-  --lp-accent-border: #8a6420;
+  --lp-bg: #e2e7ed;
+  --lp-bg-raised: #eef2f6;
+  --lp-surface: #f4f7fa;
+  --lp-surface-soft: #dbe2ea;
+  --lp-border: #c3cedb;
+  --lp-border-strong: #aebccb;
+  --lp-text: #10243e;
+  --lp-muted: #43566d;
+  --lp-accent: #10243e;
+  --lp-accent-strong: #1d3a5c;
+  --lp-accent-foreground: #e2e7ed;
+  --lp-accent-soft: #f3e3c8;
+  --lp-accent-border: #e0a24a;
   --lp-success: #0f766e;
   --lp-success-soft: #e6f2ef;
   --lp-success-border: #b7dcd4;
