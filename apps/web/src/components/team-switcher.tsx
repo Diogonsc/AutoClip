@@ -41,9 +41,11 @@ export function TeamSwitcher({
               />
             }
           >
-            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-              <Clapperboard className="size-4" />
-            </div>
+            <img
+              src="/android-chrome-512x512.png"
+              alt="AutoClipe"
+              className="aspect-square size-8 rounded-lg object-cover"
+            />
             <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
               <span className="truncate font-medium">{current.name}</span>
               <span className="truncate text-xs">{roleLabelText ?? "workspace"}</span>
