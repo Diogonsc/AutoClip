@@ -5,101 +5,100 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Identidade AutoClipe (Diogo, 2026-12-24): Azul Comando #10243E (60%),
- * Névoa de aço #E2E7ED (30%) e Âmbar latão #E0A24A (10%). Tema escuro:
- * azul domina. Tema claro: névoa domina o fundo, azul é texto/sidebar,
- * âmbar só acento/CTA.
+ * Identidade AutoClipe (Diogo, 2026-12-24): tema TikTok —
+ * Obsidian #121414 (fundo escuro), Névoa de aço #E2E7ED (claro),
+ * Raiz matis #FE2C55 (primária) e Splash #25F4EE (secundária).
  */
 :root {
   --radius: 0.625rem;
 
   --background: #e2e7ed;
-  --foreground: #10243e;
+  --foreground: #121414;
   --card: #f4f7fa;
-  --card-foreground: #10243e;
+  --card-foreground: #121414;
   --popover: #f4f7fa;
-  --popover-foreground: #10243e;
+  --popover-foreground: #121414;
 
-  --primary: #10243e;
-  --primary-foreground: #e2e7ed;
+  --primary: #fe2c55;
+  --primary-foreground: #ffffff;
 
   --secondary: #d3dbe4;
-  --secondary-foreground: #10243e;
+  --secondary-foreground: #121414;
   --muted: #dbe2ea;
-  --muted-foreground: #43566d;
-  --accent: #f3e3c8;
-  --accent-foreground: #7a5210;
+  --muted-foreground: #4a5560;
+  --accent: #ffe0e8;
+  --accent-foreground: #b31235;
 
-  --destructive: #b4233a;
+  --destructive: #d81b42;
   --border: #c3cedb;
   --input: #aebccb;
-  --ring: #c07f1f;
+  --ring: #fe2c55;
 
   --success: #0f766e;
   --warning: #92580a;
-  --info: #1d4e7a;
+  --info: #0e7c86;
 
-  --chart-1: #10243e;
-  --chart-2: #e0a24a;
-  --chart-3: #0f766e;
-  --chart-4: #5b7a99;
+  --chart-1: #fe2c55;
+  --chart-2: #25f4ee;
+  --chart-3: #121414;
+  --chart-4: #0e7c86;
   --chart-5: #8a97a8;
 
-  --sidebar: #10243e;
+  --sidebar: #121414;
   --sidebar-foreground: #e2e7ed;
-  --sidebar-primary: #e0a24a;
-  --sidebar-primary-foreground: #10243e;
-  --sidebar-accent: #1d3a5c;
-  --sidebar-accent-foreground: #f3d9ae;
-  --sidebar-border: #1d3a5c;
-  --sidebar-ring: #e0a24a;
+  --sidebar-primary: #fe2c55;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fe2c55;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #262b2b;
+  --sidebar-ring: #25f4ee;
 
   --glow: #e2e7ed;
 }
 
 .dark {
-  --background: #10243e;
+  --background: #121414;
   --foreground: #e2e7ed;
-  --card: #162e4d;
+  --card: #1c2020;
   --card-foreground: #e2e7ed;
-  --popover: #1a3557;
+  --popover: #212626;
   --popover-foreground: #e2e7ed;
 
-  --primary: #e0a24a;
-  --primary-foreground: #10243e;
+  --primary: #fe2c55;
+  --primary-foreground: #ffffff;
 
-  --secondary: #1d3a5c;
+  --secondary: #262b2b;
   --secondary-foreground: #e2e7ed;
-  --muted: #18304f;
-  --muted-foreground: #aebccb;
-  --accent: #2a4568;
-  --accent-foreground: #f3d9ae;
+  --muted: #1c2020;
+  --muted-foreground: #9aa7b1;
+  --accent: #262b2b;
+  --accent-foreground: #25f4ee;
 
-  --destructive: #f08a9b;
-  --border: #2a4568;
-  --input: #355476;
-  --ring: #e0a24a;
+  --destructive: #fe2c55;
+  --border: #2e3434;
+  --input: #3a4242;
+  --ring: #fe2c55;
 
-  --success: #5ec8b4;
-  --warning: #e0a24a;
-  --info: #9fc3e8;
+  --success: #25f4ee;
+  --warning: #f5c04a;
+  --info: #25f4ee;
 
-  --chart-1: #e0a24a;
-  --chart-2: #9fc3e8;
-  --chart-3: #5ec8b4;
-  --chart-4: #e2e7ed;
-  --chart-5: #aebccb;
+  --chart-1: #fe2c55;
+  --chart-2: #25f4ee;
+  --chart-3: #e2e7ed;
+  --chart-4: #9aa7b1;
+  --chart-5: #5b6666;
 
-  --sidebar: #0c1c30;
+  --sidebar: #0d0f0f;
   --sidebar-foreground: #e2e7ed;
-  --sidebar-primary: #e0a24a;
-  --sidebar-primary-foreground: #10243e;
-  --sidebar-accent: #1d3a5c;
-  --sidebar-accent-foreground: #f3d9ae;
-  --sidebar-border: #1d3a5c;
-  --sidebar-ring: #e0a24a;
+  --sidebar-primary: #fe2c55;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fe2c55;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #262b2b;
+  --sidebar-ring: #25f4ee;
 
-  --glow: #10243e;
+  --glow: #121414;
 }
 
 @theme inline {
@@ -460,21 +459,21 @@ html {
   --lp-surface-soft: #dbe2ea;
   --lp-border: #c3cedb;
   --lp-border-strong: #aebccb;
-  --lp-text: #10243e;
-  --lp-muted: #43566d;
-  --lp-accent: #10243e;
-  --lp-accent-strong: #1d3a5c;
-  --lp-accent-foreground: #e2e7ed;
-  --lp-accent-soft: #f3e3c8;
-  --lp-accent-border: #e0a24a;
+  --lp-text: #121414;
+  --lp-muted: #4a5560;
+  --lp-accent: #fe2c55;
+  --lp-accent-strong: #d81b42;
+  --lp-accent-foreground: #ffffff;
+  --lp-accent-soft: #ffe0e8;
+  --lp-accent-border: #fe2c55;
   --lp-success: #0f766e;
   --lp-success-soft: #e6f2ef;
   --lp-success-border: #b7dcd4;
   --lp-warning: #92580a;
   --lp-warning-soft: #f7eedd;
   --lp-warning-border: #e6cf9f;
-  --lp-focus: #e0a24a;
-  --lp-shadow: 0 18px 44px rgb(16 36 62 / 14%);
+  --lp-focus: #fe2c55;
+  --lp-shadow: 0 18px 44px rgb(18 20 20 / 14%);
 
   position: relative;
   isolation: isolate;
@@ -486,26 +485,26 @@ html {
 }
 
 .dark .landing-v2 {
-  --lp-bg: #10243e;
-  --lp-bg-raised: #0c1c30;
-  --lp-surface: #162e4d;
-  --lp-surface-soft: #1d3a5c;
-  --lp-border: #2a4568;
-  --lp-border-strong: #355476;
+  --lp-bg: #121414;
+  --lp-bg-raised: #0d0f0f;
+  --lp-surface: #1c2020;
+  --lp-surface-soft: #262b2b;
+  --lp-border: #2e3434;
+  --lp-border-strong: #3a4242;
   --lp-text: #e2e7ed;
-  --lp-muted: #aebccb;
-  --lp-accent: #e0a24a;
-  --lp-accent-strong: #eab267;
-  --lp-accent-foreground: #10243e;
-  --lp-accent-soft: #2a4568;
-  --lp-accent-border: #8a6420;
-  --lp-success: #5ec8b4;
-  --lp-success-soft: #17302b;
-  --lp-success-border: #27544b;
-  --lp-warning: #e8c07a;
+  --lp-muted: #9aa7b1;
+  --lp-accent: #fe2c55;
+  --lp-accent-strong: #25f4ee;
+  --lp-accent-foreground: #ffffff;
+  --lp-accent-soft: #2b1620;
+  --lp-accent-border: #fe2c55;
+  --lp-success: #25f4ee;
+  --lp-success-soft: #12302f;
+  --lp-success-border: #1d4f4d;
+  --lp-warning: #f5c04a;
   --lp-warning-soft: #33270f;
   --lp-warning-border: #5c4718;
-  --lp-focus: #e0a24a;
+  --lp-focus: #25f4ee;
   --lp-shadow: 0 18px 44px rgb(0 0 0 / 32%);
 }
 
@@ -571,8 +570,8 @@ html {
   place-items: center;
   border: 1px solid var(--lp-accent);
   border-radius: 12px;
-  background: #e0a24a;
-  color: #10243e;
+  background: #fe2c55;
+  color: #ffffff;
 }
 
 .lp-brand-mark svg {
