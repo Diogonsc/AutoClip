@@ -1,3 +1,5 @@
+import { NavLink } from "react-router-dom";
+import type { LucideIcon } from "lucide-react";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -6,28 +8,28 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
+// Como o NavProjects do sidebar-07, mas sem dropdown (pedido do Diogo).
 export function NavProjects({
-  projects,
+  label,
+  items,
 }: {
-  projects: {
-    name: string;
-    url: string;
-    icon?: React.ReactNode;
-  }[];
+  label: string;
+  items: { title: string; url: string; icon: LucideIcon; end?: boolean }[];
 }) {
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Projetos</SidebarGroupLabel>
+    <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+      <SidebarGroupLabel>{label}</SidebarGroupLabel>
       <SidebarMenu>
-        {projects.map((project) => (
-          <SidebarMenuItem key={project.name}>
-            <SidebarMenuButton
-              render={<a href={project.url} />}
-              tooltip={project.name}
-            >
-              {project.icon}
-              <span>{project.name}</span>
-            </SidebarMenuButton>
+        {items.map((item) => (
+          <SidebarMenuItem key={item.url}>
+            <NavLink to={item.url} end={item.end}>
+              {({ isActive }) => (
+                <SidebarMenuButton isActive={isActive}>
+                  <item.icon />
+                  <span>{item.title}</span>
+                </SidebarMenuButton>
+              )}
+            </NavLink>
           </SidebarMenuItem>
         ))}
       </SidebarMenu>
