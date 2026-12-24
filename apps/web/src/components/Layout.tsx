@@ -8,8 +8,6 @@ import {
   LayoutDashboard,
   Library,
   LogOut,
-  Menu,
-  PanelLeft,
   ShieldCheck,
   Plus,
   Radio,
@@ -34,7 +32,22 @@ import { Avatar, AvatarFallback } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Separator } from "./ui/separator";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./ui/sheet";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+} from "./ui/sidebar";
+import { TooltipProvider } from "./ui/tooltip";
 import Loading from "./loading";
 
 type NavItem = { to: string; label: string; end?: boolean; icon: typeof Radio };
@@ -88,16 +101,8 @@ const PLATFORM_GROUP: NavGroup = {
   ],
 };
 
-function navLinkClass({ isActive }: { isActive: boolean }) {
-  return cn(
-    "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm no-underline transition-colors outline-none hover:bg-sidebar-accent hover:no-underline focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 [&_svg]:size-4 [&_svg]:shrink-0",
-    isActive
-      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground [&_svg]:text-primary"
-      : "text-sidebar-foreground",
-  );
-}
 
-function SidebarBody({ onNavigate, collapsed = false }: { onNavigate?: () => void; collapsed?: boolean }) {
+function AppSidebar() {
   const { user, signOut } = useAuth();
   const { workspaces, current, setCurrentId, role, canAdmin } = useWorkspace();
   const isPlatformOwner = usePlatformOwner(user?.id);
@@ -109,102 +114,83 @@ function SidebarBody({ onNavigate, collapsed = false }: { onNavigate?: () => voi
   const [creating, setCreating] = useState(false);
 
   return (
-    <>
-      <div className="flex items-center gap-3 px-4 pt-5 pb-4">
-        <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
-          <Clapperboard className="size-5" aria-hidden="true" />
-        </span>
-        <span className={cn("grid leading-tight", collapsed && "hidden")}>
-          <strong className="font-heading text-base">AutoClipe</strong>
-          <small className="text-xs text-muted-foreground">workspace</small>
-        </span>
-      </div>
-
-      <div className={cn("grid gap-1.5 px-4 pb-4", collapsed && "hidden")}>
-        <span className="text-xs font-medium text-muted-foreground">
-          Workspace ativo
-        </span>
-        <SelectField
-          aria-label="Workspace"
-          value={current?.id ?? ""}
-          onValueChange={setCurrentId}
-          options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
-          placeholder="Selecione um workspace"
-        />
-        {role && (
-          <small className="text-xs text-muted-foreground">
-            Seu papel: {roleLabel[role]}
-          </small>
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="justify-start text-muted-foreground"
-          onClick={() => setCreating(true)}
-        >
-          <Plus aria-hidden="true" /> Novo workspace
-        </Button>
-      </div>
-
-      <Separator className="bg-sidebar-border" />
-
-      <nav
-        className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4"
-        onClick={onNavigate}
-      >
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" tooltip="AutoClipe">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                <Clapperboard className="size-4" aria-hidden="true" />
+              </span>
+              <span className="grid flex-1 text-left leading-tight">
+                <strong className="truncate font-heading text-sm">AutoClipe</strong>
+                <small className="truncate text-xs text-sidebar-foreground/70">workspace</small>
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <div className="grid gap-1.5 px-2 group-data-[collapsible=icon]:hidden">
+          <span className="text-xs font-medium text-sidebar-foreground/70">Workspace ativo</span>
+          <SelectField
+            aria-label="Workspace"
+            value={current?.id ?? ""}
+            onValueChange={setCurrentId}
+            options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
+            placeholder="Selecione um workspace"
+          />
+          {role && <small className="text-xs text-sidebar-foreground/70">Seu papel: {roleLabel[role]}</small>}
+          <Button type="button" variant="ghost" size="sm" className="justify-start text-sidebar-foreground/70" onClick={() => setCreating(true)}>
+            <Plus aria-hidden="true" /> Novo workspace
+          </Button>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
         {groups.map((group) => (
-          <div className="grid gap-0.5" key={group.label}>
-            <span className={cn("px-3 pb-1 text-xs font-medium text-muted-foreground", collapsed && "hidden")}>
-              {group.label}
-            </span>
-            {group.items.map(({ to, label, end, icon: Icon }) => (
-              <NavLink key={to} to={to} end={end} title={collapsed ? label : undefined} className={(state) => cn(navLinkClass(state), collapsed && "justify-center px-2")}>
-                <Icon aria-hidden="true" />
-                <span className={cn(collapsed && "hidden")}>{label}</span>
-              </NavLink>
-            ))}
-          </div>
+          <SidebarGroup key={group.label}>
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarMenu>
+              {group.items.map(({ to, label, end, icon: Icon }) => (
+                <SidebarMenuItem key={to}>
+                  <NavLink to={to} end={end}>
+                    {({ isActive }) => (
+                      <SidebarMenuButton tooltip={label} isActive={isActive}>
+                        <Icon aria-hidden="true" />
+                        <span>{label}</span>
+                      </SidebarMenuButton>
+                    )}
+                  </NavLink>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
         ))}
-      </nav>
-
-      <Separator className="bg-sidebar-border" />
-
-      <div className="flex items-center gap-3 p-4">
-        <Avatar aria-hidden="true">
-          <AvatarFallback>
-            {(user?.email?.[0] ?? "U").toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <span className={cn("grid min-w-0 flex-1 leading-tight", collapsed && "hidden")}>
-          <strong
-            className="truncate text-sm font-medium"
-            title={user?.email ?? ""}
-          >
-            {user?.email}
-          </strong>
-          <small className="text-xs text-muted-foreground">
-            {isPlatformOwner.data
-              ? "Owner da plataforma"
-              : role
-                ? roleLabel[role]
-                : "Membro"}
-          </small>
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Sair"
-          title="Sair"
-          onClick={() => void signOut()}
-        >
-          <LogOut aria-hidden="true" />
-        </Button>
-      </div>
-
+      </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" tooltip={user?.email ?? "Conta"}>
+              <Avatar aria-hidden="true">
+                <AvatarFallback>{(user?.email?.[0] ?? "U").toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <span className="grid flex-1 text-left leading-tight">
+                <strong className="truncate text-sm font-medium" title={user?.email ?? ""}>{user?.email}</strong>
+                <small className="truncate text-xs text-sidebar-foreground/70">
+                  {isPlatformOwner.data ? "Owner da plataforma" : role ? roleLabel[role] : "Membro"}
+                </small>
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="Sair" onClick={() => void signOut()}>
+              <LogOut aria-hidden="true" />
+              <span>Sair</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarRail />
       {creating && <NewWorkspaceModal onClose={() => setCreating(false)} />}
-    </>
+    </Sidebar>
   );
 }
 
@@ -262,98 +248,54 @@ function TestModeBanner() {
   );
 }
 
+
 export default function Layout() {
   const { current, loading } = useWorkspace();
   const platformFlags = usePlatformFlags();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className={cn("min-h-screen md:grid", sidebarCollapsed ? "md:grid-cols-[4.5rem_minmax(0,1fr)]" : "md:grid-cols-[16rem_minmax(0,1fr)]")}>
-      <aside
-        id="app-sidebar"
-        className={cn("sticky top-0 hidden h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground", "md:flex")}
-      >
-        <SidebarBody collapsed={sidebarCollapsed} />
-      </aside>
-
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left">
-          <SheetTitle>Menu</SheetTitle>
-          <SheetDescription>Navegação principal do AutoClipe</SheetDescription>
-          <SidebarBody onNavigate={() => setMenuOpen(false)} />
-        </SheetContent>
-      </Sheet>
-
-      <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur md:px-8">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Abrir menu"
-            aria-controls="app-sidebar"
-          >
-            <Menu />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="hidden md:inline-flex"
-            onClick={() => setSidebarCollapsed((v) => !v)}
-            aria-label={sidebarCollapsed ? "Abrir menu lateral" : "Fechar menu lateral"}
-            aria-controls="app-sidebar"
-            aria-expanded={!sidebarCollapsed}
-            title={sidebarCollapsed ? "Abrir menu lateral" : "Fechar menu lateral"}
-          >
-            <PanelLeft />
-          </Button>
-          <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-            <span>AutoClipe</span>
-            <span aria-hidden="true">/</span>
-            <strong className="truncate font-medium text-foreground">
-              {current?.name}
-            </strong>
-          </div>
-          <div className="ml-auto flex items-center gap-2">
-            <ModeToggle />
-          </div>
-        </header>
-
-        <main className="mx-auto flex w-full h-full flex-1 flex-col gap-5 p-4 md:p-8">
-          {platformFlags.data?.test_mode !== false && (
-            <div
-              role="status"
-              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"
-            >
-              <strong>Modo de teste do TikTok.</strong> O aplicativo ainda não
-              está marcado como auditado. Publicações diretas ficam restritas a
-              “Somente eu”; use o modo rascunho/INBOX para concluir a publicação
-              no TikTok. A cobrança está desativada neste projeto.
+    <TooltipProvider>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>
+          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur transition-[width,height] ease-linear md:px-8">
+            <SidebarTrigger className="-ml-1" aria-label="Abrir ou fechar menu lateral" />
+            <Separator orientation="vertical" className="mr-2 h-4" />
+            <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+              <span>AutoClipe</span>
+              <span aria-hidden="true">/</span>
+              <strong className="truncate font-medium text-foreground">{current?.name}</strong>
             </div>
-          )}
-          {platformFlags.isError && (
-            <div
-              role="status"
-              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"
-            >
-              Não foi possível verificar o estado da auditoria do TikTok. Por
-              segurança, considere o aplicativo em modo de teste e não publique
-              publicamente.
+            <div className="ml-auto flex items-center gap-2">
+              <ModeToggle />
             </div>
-          )}
-          {loading ? (
-            <Loading />
-          ) : current ? (
-            <Outlet key={current.id} />
-          ) : (
-            <Loading label="Nenhum workspace encontrado." />
-          )}
-        </main>
-      </div>
-    </div>
+          </header>
+          <main className="mx-auto flex w-full h-full flex-1 flex-col gap-5 p-4 md:p-8">
+            {platformFlags.data?.test_mode !== false && (
+              <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
+                <strong>Modo de teste do TikTok.</strong> O aplicativo ainda não
+                está marcado como auditado. Publicações diretas ficam restritas a
+                “Somente eu”; use o modo rascunho/INBOX para concluir a publicação
+                no TikTok. A cobrança está desativada neste projeto.
+              </div>
+            )}
+            {platformFlags.isError && (
+              <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
+                Não foi possível verificar o estado da auditoria do TikTok. Por
+                segurança, considere o aplicativo em modo de teste e não publique
+                publicamente.
+              </div>
+            )}
+            {loading ? (
+              <Loading />
+            ) : current ? (
+              <Outlet key={current.id} />
+            ) : (
+              <Loading label="Nenhum workspace encontrado." />
+            )}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }
