@@ -179,6 +179,11 @@
     @apply text-primary underline-offset-4 hover:underline;
   }
 
+  [data-sidebar="sidebar"] a {
+    color: #e2e7ed;
+    text-decoration: none;
+  }
+
   code {
     @apply rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em];
   }
