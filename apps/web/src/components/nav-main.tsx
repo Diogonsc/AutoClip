@@ -13,9 +13,9 @@ export type NavMainItem = { title: string; url: string; icon: LucideIcon; end?: 
 export function NavMain({ label, items }: { label: string; items: NavMainItem[] }) {
   const { pathname } = useLocation();
   return (
-    <SidebarGroup>
+    <SidebarGroup className="py-3">
       <SidebarGroupLabel>{label}</SidebarGroupLabel>
-      <SidebarMenu>
+      <SidebarMenu className="gap-1.5">
         {items.map((item) => (
           <SidebarMenuItem key={item.url}>
             <SidebarMenuButton
