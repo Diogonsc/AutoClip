@@ -546,14 +546,10 @@ html {
 }
 
 .lp-brand-mark {
-  display: grid;
   width: 42px;
   height: 42px;
-  place-items: center;
-  border: 1px solid var(--lp-accent);
   border-radius: 12px;
-  background: #fe2c55;
-  color: #ffffff;
+  object-fit: cover;
 }
 
 .lp-brand-mark svg {
