@@ -17,9 +17,9 @@ export function NavProjects({
   items: { title: string; url: string; icon: LucideIcon; end?: boolean }[];
 }) {
   return (
-    <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+    <SidebarGroup className="py-3 group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel>{label}</SidebarGroupLabel>
-      <SidebarMenu>
+      <SidebarMenu className="gap-1.5">
         {items.map((item) => (
           <SidebarMenuItem key={item.url}>
             <NavLink to={item.url} end={item.end}>
