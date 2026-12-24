@@ -48,6 +48,13 @@ import {
   SidebarTrigger,
 } from "./ui/sidebar";
 import { TooltipProvider } from "./ui/tooltip";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "./ui/breadcrumb";
 import Loading from "./loading";
 
 type NavItem = { to: string; label: string; end?: boolean; icon: typeof Radio };
@@ -258,13 +265,21 @@ export default function Layout() {
       <SidebarProvider>
         <AppSidebar />
         <SidebarInset>
-          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur transition-[width,height] ease-linear md:px-8">
-            <SidebarTrigger className="-ml-1" aria-label="Abrir ou fechar menu lateral" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
-            <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-              <span>AutoClipe</span>
-              <span aria-hidden="true">/</span>
-              <strong className="truncate font-medium text-foreground">{current?.name}</strong>
+          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background/80 backdrop-blur transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+            <div className="flex items-center gap-2 px-4">
+              <SidebarTrigger className="-ml-1" aria-label="Abrir ou fechar menu lateral" />
+              <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem className="hidden md:block">
+                    <span>AutoClipe</span>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator className="hidden md:block" />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>{current?.name}</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
             </div>
             <div className="ml-auto flex items-center gap-2">
               <ModeToggle />
