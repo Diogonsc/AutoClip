@@ -458,38 +458,6 @@ html {
 
 /* Landing Premium 2.0: tokens e componentes isolados do dashboard. */
 .landing-v2 {
-  --lp-bg: #e2e7ed;
-  --lp-bg-raised: #eef2f6;
-  --lp-surface: #f4f7fa;
-  --lp-surface-soft: #dbe2ea;
-  --lp-border: #c3cedb;
-  --lp-border-strong: #aebccb;
-  --lp-text: #121414;
-  --lp-muted: #4a5560;
-  --lp-accent: #fe2c55;
-  --lp-accent-strong: #d81b42;
-  --lp-accent-foreground: #ffffff;
-  --lp-accent-soft: #ffe0e8;
-  --lp-accent-border: #fe2c55;
-  --lp-success: #0f766e;
-  --lp-success-soft: #e6f2ef;
-  --lp-success-border: #b7dcd4;
-  --lp-warning: #92580a;
-  --lp-warning-soft: #f7eedd;
-  --lp-warning-border: #e6cf9f;
-  --lp-focus: #fe2c55;
-  --lp-shadow: 0 18px 44px rgb(18 20 20 / 14%);
-
-  position: relative;
-  isolation: isolate;
-  min-height: 100vh;
-  overflow: clip;
-  background: var(--lp-bg);
-  color: var(--lp-text);
-  font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-}
-
-.dark .landing-v2 {
   --lp-bg: #121414;
   --lp-bg-raised: #0d0f0f;
   --lp-surface: #1c2020;
@@ -511,7 +479,16 @@ html {
   --lp-warning-border: #5c4718;
   --lp-focus: #25f4ee;
   --lp-shadow: 0 18px 44px rgb(0 0 0 / 32%);
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  overflow: clip;
+  background: var(--lp-bg);
+  color: var(--lp-text);
+  font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
 }
+
 
 .lp-container {
   width: min(calc(100% - 48px), 1240px);
