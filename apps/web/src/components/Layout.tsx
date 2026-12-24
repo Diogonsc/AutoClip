@@ -9,6 +9,7 @@ import {
   Library,
   LogOut,
   Menu,
+  PanelLeft,
   ShieldCheck,
   Plus,
   Radio,
@@ -265,12 +266,13 @@ export default function Layout() {
   const { current, loading } = useWorkspace();
   const platformFlags = usePlatformFlags();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className={cn("min-h-screen md:grid", sidebarCollapsed ? "md:grid-cols-[minmax(0,1fr)]" : "md:grid-cols-[16rem_minmax(0,1fr)]")}>
       <aside
         id="app-sidebar"
-        className="sticky top-0 hidden h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex"
+        className={cn("sticky top-0 hidden h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground", !sidebarCollapsed && "md:flex")}
       >
         <SidebarBody />
       </aside>
@@ -295,6 +297,19 @@ export default function Layout() {
             aria-controls="app-sidebar"
           >
             <Menu />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="hidden md:inline-flex"
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            aria-label={sidebarCollapsed ? "Abrir menu lateral" : "Fechar menu lateral"}
+            aria-controls="app-sidebar"
+            aria-expanded={!sidebarCollapsed}
+            title={sidebarCollapsed ? "Abrir menu lateral" : "Fechar menu lateral"}
+          >
+            <PanelLeft />
           </Button>
           <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
             <span>AutoClipe</span>
