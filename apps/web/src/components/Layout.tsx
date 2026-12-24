@@ -45,25 +45,10 @@ export default function Layout() {
               </Breadcrumb>
             </div>
             <div className="ml-auto flex items-center gap-2 px-4">
-              <ModeToggle />
+                <ModeToggle />
             </div>
           </header>
           <main className="mx-auto flex w-full h-full flex-1 flex-col gap-5 p-4 md:p-8">
-            {platformFlags.data?.test_mode !== false && (
-              <Notice tone="warning">
-                <strong>Modo de teste do TikTok.</strong> O aplicativo ainda não
-                está marcado como auditado. Publicações diretas ficam restritas a
-                “Somente eu”; use o modo rascunho/INBOX para concluir a publicação
-                no TikTok. A cobrança está desativada neste projeto.
-              </Notice>
-            )}
-            {platformFlags.isError && (
-              <Notice tone="warning">
-                Não foi possível verificar o estado da auditoria do TikTok. Por
-                segurança, considere o aplicativo em modo de teste e não publique
-                publicamente.
-              </Notice>
-            )}
             {loading ? <Loading /> : current ? <Outlet key={current.id} /> : <Loading label="Nenhum workspace encontrado." />}
           </main>
         </SidebarInset>
